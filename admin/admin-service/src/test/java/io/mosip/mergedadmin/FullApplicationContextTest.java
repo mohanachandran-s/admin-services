@@ -40,6 +40,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -64,11 +65,14 @@ import io.mosip.admin.bulkdataupload.service.PacketUploadService;
 import io.mosip.admin.config.AdminMasterdataPathConfig;
 import io.mosip.mergedadmin.web.ApiPathPrefixConfig;
 import io.mosip.admin.packetstatusupdater.util.EventEnum;
+import io.mosip.commons.packet.config.PacketManagerConfig;
 import io.mosip.commons.packet.impl.OnlinePacketCryptoServiceImpl;
 import io.mosip.commons.packet.keeper.PacketKeeper;
 import io.mosip.kernel.authcodeflowproxy.api.config.AuthCodeProxyConfig;
 import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
 import io.mosip.masterdata.service.MachineService;
+import io.mosip.mergedtest.support.PacketManagerTestConfig;
+import io.mosip.pms.config.PmsModuleImportConfig;
 import jakarta.persistence.EntityManagerFactory;
 
 /**
@@ -111,7 +115,7 @@ import jakarta.persistence.EntityManagerFactory;
  * <b>What it deliberately does not do.</b> Business logic is covered by each service's own
  * tests and is not repeated here. Nothing outside the application is called: the H2 test
  * database replaces PostgreSQL, {@code TestSecurityConfig} users replace the auth adapter
- * (which is not on the test classpath), and the config-server download and audit calls are
+ * (whose beans are not registered), and the config-server download and audit calls are
  * stubbed. Problems that need real infrastructure are left to the API test rig.
  * </p>
  *
@@ -129,8 +133,8 @@ public class FullApplicationContextTest {
 
 	/**
 	 * The application as {@link AdminBootApplication} assembles it. Differences, all
-	 * test-only: the auth adapter packages are not scanned (the adapter is kept off the test
-	 * classpath, {@code TestSecurityConfig} stands in for it); masterdata's own test classes
+	 * test-only: the auth adapter packages are not scanned ({@link PacketManagerTestConfig} replaces
+	 * {@code PacketManagerConfig}, which scans them; {@code TestSecurityConfig} stands in for the adapter); masterdata's own test classes
 	 * and admin's {@code TestConfig} are excluded (their {@code RestTemplate} beans are
 	 * replaced below); {@code AuthCodeProxyConfig} is excluded because its only bean is a
 	 * fallback {@code restTemplate} ({@code @ConditionalOnMissingBean}) that never applies in
@@ -146,6 +150,7 @@ public class FullApplicationContextTest {
 			"io.mosip.kernel.core.idgenerator.*", "io.mosip.kernel.core.logger.config" },
 			excludeFilters = {
 					@ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { DataMapperImpl.class }),
+					@ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { PacketManagerConfig.class }),
 					@ComponentScan.Filter(type = FilterType.ASPECTJ, pattern = "io.mosip.kernel.lkeymanager.repository.*"),
 					@ComponentScan.Filter(type = FilterType.ASPECTJ, pattern = "io.mosip.masterdata.TestBootApplication"),
 					@ComponentScan.Filter(type = FilterType.ASPECTJ, pattern = "io.mosip.masterdata.config.TestConfig"),
@@ -154,6 +159,7 @@ public class FullApplicationContextTest {
 					@ComponentScan.Filter(type = FilterType.ASPECTJ,
 							pattern = "io.mosip.admin.packetstatusupdater.config.TestConfig"),
 					@ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { AuthCodeProxyConfig.class }) })
+	@Import({ PmsModuleImportConfig.class, PacketManagerTestConfig.class })
 	static class FullApplication {
 
 		/**

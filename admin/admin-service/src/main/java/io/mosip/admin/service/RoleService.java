@@ -1,6 +1,6 @@
 package io.mosip.admin.service;
 
-import io.mosip.admin.dto.RoleExtnDto;
+import io.mosip.mergedadmin.common.role.RoleExtnDto;
 
 public interface RoleService {
 

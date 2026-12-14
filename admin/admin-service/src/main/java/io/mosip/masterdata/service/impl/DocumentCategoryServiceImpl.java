@@ -39,7 +39,7 @@ import io.mosip.masterdata.utils.MasterdataCreationUtil;
 import io.mosip.masterdata.utils.MasterdataSearchHelper;
 import io.mosip.masterdata.utils.MetaDataUtils;
 import io.mosip.masterdata.utils.PageUtils;
-import io.mosip.masterdata.validator.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 import io.mosip.masterdata.validator.FilterColumnValidator;
 import io.mosip.masterdata.validator.FilterTypeValidator;
 import jakarta.transaction.Transactional;

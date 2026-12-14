@@ -6,8 +6,6 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import io.mosip.kernel.core.exception.ServiceError;
-import io.mosip.kernel.core.http.ResponseWrapper;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -31,11 +29,12 @@ public record ServiceModule(String name, String urlPrefix, List<String> controll
 	public interface UnmappedRequestHandler {
 
 		/**
-		 * @return the service's error response, or {@code null} when the service's exception
+		 * @return the service's error response (a {@code ResponseWrapper<ServiceError>} for
+		 *         admin and masterdata, a problem detail for PMS), or {@code null} when the service's exception
 		 *         handler is not in this application context (per-service test contexts), in
 		 *         which case Spring's default 404 is returned
 		 */
-		ResponseEntity<ResponseWrapper<ServiceError>> handle(HttpServletRequest request,
+		ResponseEntity<?> handle(HttpServletRequest request,
 				NoResourceFoundException exception) throws IOException;
 	}
 }

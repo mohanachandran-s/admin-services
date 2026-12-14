@@ -32,6 +32,9 @@ jobs:
             DB_NAME: 'mosip_hotlist'
           - DB_LOCATION: 'db_scripts/mosip_master'
             DB_NAME: 'mosip_master'
+          # partner management DB scripts (moved from the PMS repository, PMS-INTO-ADMIN)
+          - DB_LOCATION: 'db_scripts/mosip_pms'
+            DB_NAME: 'mosip_pms'
       fail-fast: false
     name: ${{ matrix.DB_NAME }}
     uses: mosip/kattu/.github/workflows/db-test.yml@master-java21

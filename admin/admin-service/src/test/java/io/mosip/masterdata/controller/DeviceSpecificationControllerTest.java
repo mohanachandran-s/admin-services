@@ -37,7 +37,7 @@ import io.mosip.masterdata.dto.request.SearchSort;
 import io.mosip.masterdata.TestBootApplication;
 import io.mosip.masterdata.utils.MasterDataTest;
 import io.mosip.masterdata.utils.AuditUtil;
-import io.mosip.masterdata.validator.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 
 @RunWith(SpringRunner.class)
 @SpringBootTest(classes = TestBootApplication.class)

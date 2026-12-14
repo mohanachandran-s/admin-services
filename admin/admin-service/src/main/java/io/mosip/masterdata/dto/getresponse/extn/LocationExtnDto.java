@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
 import io.mosip.masterdata.validator.CustomIntegerDeserializer;
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;

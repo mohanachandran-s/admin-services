@@ -5,8 +5,8 @@ import java.util.Optional;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import io.mosip.masterdata.validator.FilterColumn;
-import io.mosip.masterdata.validator.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterColumn;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;

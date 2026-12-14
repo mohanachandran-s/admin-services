@@ -63,8 +63,9 @@ import io.mosip.masterdata.repository.RegistrationCenterRepository;
 import io.mosip.masterdata.service.MachineHistoryService;
 import io.mosip.masterdata.service.MachineService;
 import io.mosip.masterdata.validator.FilterColumnValidator;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 
 /**
  * This class have methods to fetch a Machine Details

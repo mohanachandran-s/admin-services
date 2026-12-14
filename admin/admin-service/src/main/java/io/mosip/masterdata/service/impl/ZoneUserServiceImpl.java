@@ -51,7 +51,7 @@ import io.mosip.masterdata.repository.ZoneUserRepository;
 import io.mosip.masterdata.service.UserDetailsService;
 import io.mosip.masterdata.service.ZoneService;
 import io.mosip.masterdata.service.ZoneUserService;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 
 @Component
 public class ZoneUserServiceImpl implements ZoneUserService {

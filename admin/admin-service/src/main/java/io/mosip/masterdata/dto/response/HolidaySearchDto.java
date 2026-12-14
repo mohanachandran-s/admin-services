@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import io.mosip.masterdata.dto.getresponse.extn.BaseDto;
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.ValidLangCode;
 import io.swagger.annotations.ApiModel;
 import lombok.AllArgsConstructor;

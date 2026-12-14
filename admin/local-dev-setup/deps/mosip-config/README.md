@@ -8,7 +8,7 @@ Local values are not here: admin-service keeps them in its own `admin-service/sr
 
 | Pattern | Meaning | Edit? |
 |---|---|---|
-| `<name>-default.properties` | Verbatim copy from the `mosip-config` repo: the configuration every environment starts from | No |
+| `<name>-default.properties` | Verbatim copy from the `mosip-config` repo: the configuration every environment starts from. Exception: `admin-default.properties` has a merged block at its end (see "The partner management block") | No |
 | Other files (`identity-mapping.json`, `applicanttype.mvel`) | Verbatim copies from `mosip-config`, fetched by the app at runtime | No |
 
 `<name>` is the config name a service asks for (`admin`, `kernel`, `application`, `keymanager`). The suffix is the Spring profile: `default` for the shared files.
@@ -19,11 +19,33 @@ Local values are not here: admin-service keeps them in its own `admin-service/sr
 |---|---|---|---|
 | `application-default.properties` | copy | admin-service, keymanager | Settings shared by all MOSIP services |
 | `kernel-default.properties` | copy | admin-service, keymanager | Kernel settings (DB, keymanager, auth, roles) |
-| `admin-default.properties` | copy | admin-service | admin-service settings |
+| `admin-default.properties` | merged: copy, then the partner management block | admin-service | admin-service settings; partner management (PMS) settings in the block |
 | `identity-mapping.json` | copy | admin-service | Identity field mapping (`mosip.admin.identityMappingJson`) |
 | `applicanttype.mvel` | copy | admin-service | Applicant type rules (`mosip.kernel.applicantType.mvel.file`) |
+| `auth-policy-schema.json`, `data-share-policy-schema.json`, `misp-policy-schema.json`, `amr-acr-mapping.json` | copy | partner-management module | Policy schemas (`pmp.*.policy.schema`) and esignet AMR/ACR mapping; same commit |
 
 There is no `keymanager-default.properties`: keymanager reads `kernel-default` and `application-default`, and its overlay on top.
+
+## The partner management block
+
+`admin-default.properties` is not a verbatim copy as a whole. It has two parts:
+
+| Part | Contents |
+|---|---|
+| Above `# BEGIN partner management` | Verbatim `mosip-config` copy, unchanged |
+| From `# BEGIN partner management` to `# END partner management` | 265 settings of partner management, not yet in `mosip-config`'s `admin-default.properties`. Taken from `partner-management-default.properties` (`develop` @ `1a773e26`) |
+
+The block has two groups:
+
+| Group | Keys | Rule |
+|---|---|---|
+| Settings only partner management has | 234 | Plain names |
+| Values that differ from admin's, or that admin must not see | 31 | Prefix `pms.`, for example `pms.mosip.iam.adapter.clientid`. PMS reads `pms.<key>` first, then `<key>`; admin and masterdata read only `<key>` |
+
+- Six plain settings also start with `pms.` (`pms.cert.service.token.request.*`, `pms.certs.datashare.*`, `pms.notifications-schedule.*`). Those are their ordinary names.
+- 35 settings of `partner-management-default.properties` have the same value in the admin, kernel or application file and are not repeated.
+- PMS reads its settings only from here and from admin-service's files; a local value goes in admin-service's `application-local.properties`, under the prefixed name when the block has one (see "Override order").
+- admin-service does not start when one of 25 prefixed keys is missing; the error names them.
 
 ## Override order
 
@@ -36,6 +58,9 @@ admin-service (`spring.cloud.config.name=application,kernel,admin`) imports the 
 3. `admin-default.properties`
 4. `kernel-default.properties`
 5. `application-default.properties`
+6. `application.properties` in the app
+
+PMS uses the same order twice: first for `pms.<key>`, then for `<key>`. So `-D<key>` does not change PMS when a `pms.<key>` exists in any of these places; use `-Dpms.<key>`.
 
 ### keymanager
 
@@ -76,6 +101,14 @@ Steps:
 
 ## Refreshing the copies
 
-1. Replace the `*-default.properties` files, `identity-mapping.json` and `applicanttype.mvel` with the current versions from the `mosip-config` repo, unchanged.
-2. Check whether anything needs to be added to the local files: a service that stops with `Could not resolve placeholder` needs that key in its local file.
-3. Restart admin-service and the keymanager container (see "Making a change"), then run `./run-local-stack.sh smoke` and the API test rig.
+1. Replace the `*-default.properties` files, `identity-mapping.json` and `applicanttype.mvel` with the current versions from the `mosip-config` repo, unchanged. In `admin-default.properties` replace only the part above `# BEGIN partner management` and keep the block.
+2. Refresh the block only when `mosip-config`'s `partner-management-default.properties` has changed since the commit named above. Compare that file at the two commits and bring each change into the block:
+   - a changed value: change it under the name the key has in the block, plain or `pms.`;
+   - a new key: plain, if neither admin, kernel nor application config has it; not needed, if one of them has it with the same value; `pms.<key>`, if the value differs;
+   - a removed key: remove it.
+
+   Check the same for the 35 shared settings: one whose value now differs from admin's needs a `pms.` entry. `pms.mosip.kernel.xsdstorage-uri` is a copy from `application-default.properties`; keep the two equal. Update the commit here and in the block's header.
+
+   Once `mosip-config` has the block itself, `admin-default.properties` is a plain copy again: replace the whole file and drop this step.
+3. Check whether anything needs to be added to the local files: a service that stops with `Could not resolve placeholder` needs that key in its local file.
+4. Restart admin-service and the keymanager container (see "Making a change"), then run `./run-local-stack.sh smoke` and the API test rig.

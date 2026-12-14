@@ -35,7 +35,7 @@ import io.mosip.masterdata.dto.request.FilterValueDto;
 import io.mosip.masterdata.dto.request.Pagination;
 import io.mosip.masterdata.dto.request.SearchDto;
 import io.mosip.masterdata.dto.request.SearchSort;
-import io.mosip.masterdata.dto.response.ColumnCodeValue;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 import io.mosip.masterdata.dto.response.FilterResponseCodeDto;
 import io.mosip.masterdata.dto.response.PageResponseDto;
 import io.mosip.masterdata.entity.RegistrationCenter;

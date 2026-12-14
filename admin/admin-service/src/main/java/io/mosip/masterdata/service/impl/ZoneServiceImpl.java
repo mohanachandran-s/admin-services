@@ -29,7 +29,7 @@ import io.mosip.masterdata.dto.getresponse.ZoneNameResponseDto;
 import io.mosip.masterdata.dto.getresponse.extn.ZoneExtnDto;
 import io.mosip.masterdata.dto.request.FilterDto;
 import io.mosip.masterdata.dto.request.FilterValueDto;
-import io.mosip.masterdata.dto.response.ColumnCodeValue;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 import io.mosip.masterdata.dto.response.FilterResponseCodeDto;
 import io.mosip.masterdata.entity.RegistrationCenter;
 import io.mosip.masterdata.entity.Zone;

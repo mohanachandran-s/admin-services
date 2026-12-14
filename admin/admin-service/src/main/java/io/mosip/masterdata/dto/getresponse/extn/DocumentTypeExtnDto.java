@@ -1,7 +1,7 @@
 package io.mosip.masterdata.dto.getresponse.extn;
 
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;

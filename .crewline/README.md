@@ -8,5 +8,6 @@ Read by the Crewline agents (https://github.com/mosip/mosip-labs/tree/develop/cr
 
 Verified at 60c9c46bee on 2026-12-07. Refresh with the `module-onboarding` task; every fact cites the file it came from. The repository's own guidance (AGENTS.md, CONTRIBUTING.md) wins.
 
-This repository also holds the PMS code under `pms/` while it is consolidated into admin-services (#1384). `pms/.crewline/` is
-the PMS context from its own onboarding (PMS API-test profile: `pms/.crewline/qa/profile.yaml`); this root context wins where they differ.
+PMS is consolidated into admin-services (#1384, task PMS-INTO-ADMIN): its code and tests are in `admin/admin-service` (`io/mosip/pms/**`),
+its API tests in `api-test-pms/`; the repo-root `pms/` tree is removed. `.crewline/qa/pms/` is the PMS QA context from its own onboarding
+(PMS API-test profile: `.crewline/qa/pms/profile.yaml`); this root context wins where they differ.

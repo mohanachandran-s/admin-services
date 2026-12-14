@@ -10,6 +10,8 @@ fi
 NS=admin
 KNS=kernel
 CHART_VERSION=0.0.1-develop
+# admin-service chart carries partner management (PMS-INTO-ADMIN): versioned separately from masterdata/syncdata/hotlist
+ADMIN_SERVICE_CHART_VERSION=0.0.2-develop
 COPY_UTIL=../copy_cm_func.sh
 
 echo Create $NS namespace
@@ -47,7 +49,7 @@ function installing_admin() {
   helm -n $NS install admin-hotlist mosip/admin-hotlist --version $CHART_VERSION
 
   echo Installing admin service. Will wait till service gets installed.
-  helm -n $NS install admin-service mosip/admin-service --set istio.corsPolicy.allowOrigins\[0\].prefix=https://$ADMIN_HOST --wait --version $CHART_VERSION
+  helm -n $NS install admin-service mosip/admin-service --set istio.corsPolicy.allowOrigins\[0\].prefix=https://$ADMIN_HOST --wait --version $ADMIN_SERVICE_CHART_VERSION
 
   kubectl -n $NS  get deploy -o name |  xargs -n1 -t  kubectl -n $NS rollout status
 

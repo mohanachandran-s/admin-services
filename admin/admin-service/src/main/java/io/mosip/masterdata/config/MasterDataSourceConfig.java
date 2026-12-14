@@ -92,7 +92,9 @@ public class MasterDataSourceConfig {
 	 *
 	 * <p>
 	 * Pinned to these packages rather than {@code io.mosip.*}: a wildcard would swallow
-	 * hotlist's entities, which must stay on their own {@code mosip_hotlist} datasource.
+	 * hotlist's entities, which must stay on their own {@code mosip_hotlist} datasource, and
+	 * the entities and repositories under {@code io.mosip.pms} when partner management is
+	 * embedded, which stay on PMS's own datasource ({@code PartnerManagerDataSourceConfig}).
 	 * </p>
 	 */
 	static final String[] MASTER_ENTITY_PACKAGES = { "io.mosip.masterdata.entity",

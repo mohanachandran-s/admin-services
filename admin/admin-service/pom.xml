@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>4.1.2</version>
 		<relativePath />
 	</parent>
 	<groupId>io.mosip.admin</groupId>
@@ -18,10 +18,10 @@
 	<packaging>jar</packaging>
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<springdoc.openapi.version>3.0.1</springdoc.openapi.version>
+		<springdoc.openapi.version>3.1.1</springdoc.openapi.version>
 		<spring-cloud.version>2025.1.3</spring-cloud.version>
 		<mosip.commons.packetmanager.version>1.4.1-SNAPSHOT</mosip.commons.packetmanager.version>
-		<kernel.core.version>1.4.1-SNAPSHOT</kernel.core.version>
+		<kernel.core.version>1.4.1-20261130.073109-15</kernel.core.version>
 		<commons-io.version>2.22.0</commons-io.version>
 		<jaxb-api.version>2.3.1</jaxb-api.version>
 		<commons-collections4.version>4.5.0</commons-collections4.version>
@@ -37,11 +37,17 @@
 		<maven.sonar.plugin.version>3.11.0.3922</maven.sonar.plugin.version>
 		<maven-shade-plugin.version>2.3</maven-shade-plugin.version>
 		<mosip.biometric.util.version>1.4.1-SNAPSHOT</mosip.biometric.util.version>
-		<kernel.authcodeflowproxy.version>1.4.1-SNAPSHOT</kernel.authcodeflowproxy.version>
-		<kernel.auth.adapter.version>1.4.1-SNAPSHOT</kernel.auth.adapter.version>
+		<kernel.authcodeflowproxy.version>1.4.1-20261130.073109-15</kernel.authcodeflowproxy.version>
+		<kernel.auth.adapter.version>1.4.1-20261130.073109-15</kernel.auth.adapter.version>
 		<tss.version>0.3.0</tss.version>
 		<maven.deploy.plugin.version>3.1.1</maven.deploy.plugin.version>
 		<central.publishing.maven.plugin.version>0.7.0</central.publishing.maven.plugin.version>
+		<!-- PMS-INTO-ADMIN (DESIGN §4 D5, D6): versions from pms-parent / policy-validator at 2b8d1ad -->
+		<guava.version>33.7.2-jre</guava.version>
+		<json.version>20260814</json.version>
+		<json.simple.version>1.1.1</json.simple.version>
+		<swagger.annotations.version>1.6.16</swagger.annotations.version>
+		<json.schema.validator.version>2.2.14</json.schema.validator.version>
 		<!-- Main class of the merged application. Pinned explicitly so that
 		     spring-boot:repackage stays unambiguous as the other three services'
 		     boot classes are folded in and removed in steps 1-3. -->
@@ -104,6 +110,85 @@
 				<groupId>io.mosip.kernel</groupId>
 				<artifactId>kernel-core</artifactId>
 				<version>${kernel.core.version}</version>
+				<!-- PMS-INTO-ADMIN D3: pms-parent's kernel-core exclusions, except javax.xml.bind:jaxb-api (pinned to ${jaxb-api.version} below) -->
+				<exclusions>
+					<exclusion>
+						<groupId>org.quartz-scheduler</groupId>
+						<artifactId>quartz</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>com.google.code.findbugs</groupId>
+						<artifactId>annotations</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>javax.persistence</groupId>
+						<artifactId>javax.persistence-api</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>javax.interceptor</groupId>
+						<artifactId>javax.interceptor-api</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>javax.activation</groupId>
+						<artifactId>activation</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>org.glassfish.jaxb</groupId>
+						<artifactId>jaxb-runtime</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>jakarta.annotation</groupId>
+						<artifactId>jakarta.annotation-api</artifactId>
+					</exclusion>
+					<!-- LGPL-2.1: not permitted by the MOSIP licence matrix -->
+					<exclusion>
+						<groupId>com.openhtmltopdf</groupId>
+						<artifactId>openhtmltopdf-pdfbox</artifactId>
+					</exclusion>
+					<exclusion>
+						<groupId>com.openhtmltopdf</groupId>
+						<artifactId>openhtmltopdf-core</artifactId>
+					</exclusion>
+					<!-- LGPL-2.1 / EPL-1.0 dual licence: not permitted -->
+					<exclusion>
+						<groupId>com.mchange</groupId>
+						<artifactId>mchange-commons-java</artifactId>
+					</exclusion>
+				</exclusions>
+			</dependency>
+			<!-- PMS-INTO-ADMIN D6: pms-parent pins (not managed by the Boot parent) -->
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${guava.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.json</groupId>
+				<artifactId>json</artifactId>
+				<version>${json.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.googlecode.json-simple</groupId>
+				<artifactId>json-simple</artifactId>
+				<version>${json.simple.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>io.swagger</groupId>
+				<artifactId>swagger-annotations</artifactId>
+				<version>${swagger.annotations.version}</version>
+			</dependency>
+			<!-- PMS-INTO-ADMIN D5: the version PMS (policy-validator) resolved at 2b8d1ad -->
+			<dependency>
+				<groupId>com.github.java-json-tools</groupId>
+				<artifactId>json-schema-validator</artifactId>
+				<version>${json.schema.validator.version}</version>
+				<exclusions>
+					<!-- as in policy-validator: keep the GPL-family annotation artifact out -->
+					<exclusion>
+						<groupId>org.checkerframework</groupId>
+						<artifactId>checker-compat-qual</artifactId>
+					</exclusion>
+				</exclusions>
 			</dependency>
 			<!-- Versions kernel-bom used to manage that spring-boot-dependencies does not -->
 			<dependency>
@@ -133,12 +218,12 @@
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>jul-to-slf4j</artifactId>
-			<version>1.7.5</version>
+			<version>2.0.20</version>
 		</dependency>
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>jcl-over-slf4j</artifactId>
-			<version>1.7.5</version>
+			<version>2.0.20</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -201,17 +286,6 @@
 		</dependency>
 		<dependency>
 			<groupId>io.mosip.kernel</groupId>
-			<artifactId>kernel-auth-adapter</artifactId>
-			<version>${kernel.auth.adapter.version}</version>
-			<exclusions>
-				<exclusion>
-					<groupId>org.springframework.boot</groupId>
-					<artifactId>spring-boot-starter</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-		<dependency>
-			<groupId>io.mosip.kernel</groupId>
 			<artifactId>kernel-core</artifactId>
 			<exclusions>
 				<exclusion>
@@ -266,6 +340,34 @@
 	      <!-- JDBC job repository: job history is kept in mosip_master.batch_job_* -->
 	      <artifactId>spring-boot-starter-batch-jdbc</artifactId>
 	    </dependency>
+		<!-- PMS-INTO-ADMIN (DESIGN §4): dependencies of the moved partner/policy code (io.mosip.pms.*) -->
+		<!-- D13 -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+		</dependency>
+		<!-- D6: versions in dependencyManagement -->
+		<dependency>
+			<groupId>com.googlecode.json-simple</groupId>
+			<artifactId>json-simple</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.swagger</groupId>
+			<artifactId>swagger-annotations</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.json</groupId>
+			<artifactId>json</artifactId>
+		</dependency>
+		<!-- D5: policy validator; version in dependencyManagement -->
+		<dependency>
+			<groupId>com.github.java-json-tools</groupId>
+			<artifactId>json-schema-validator</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
@@ -279,7 +381,7 @@
 		 <dependency>
     		<groupId>com.google.code.gson</groupId>
     		<artifactId>gson</artifactId>
-    		<version>2.10.1</version>
+    		<version>2.13.2</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -370,7 +472,7 @@
 		<dependency>
 			<groupId>org.bouncycastle</groupId>
 			<artifactId>bcutil-jdk18on</artifactId>
-			<version>1.78.1</version>
+			<version>1.85</version>
 		</dependency>
         <dependency>
             <groupId>com.h2database</groupId>
@@ -410,6 +512,24 @@
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-collections4</artifactId>
 		</dependency>
+		<!--
+		  Keep kernel-auth-adapter the LAST dependency. It is a fat jar that bundles older
+		  Spring classes (spring-aop, spring-expression, spring-security-web); declared
+		  earlier it lands ahead of the Spring jars in BOOT-INF/classpath.idx and shadows
+		  them (NoSuchMethodError AopProxyUtils.ultimateSingletonTarget at start-up).
+		  The check-adapter-classpath-order execution below fails the build if it moves.
+		-->
+		<dependency>
+			<groupId>io.mosip.kernel</groupId>
+			<artifactId>kernel-auth-adapter</artifactId>
+			<version>${kernel.auth.adapter.version}</version>
+			<exclusions>
+				<exclusion>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-starter</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 	</dependencies>
 	<distributionManagement>
 		<snapshotRepository>
@@ -445,6 +565,44 @@
 						</goals>
 						<configuration>
 							<attach>false</attach>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!--
+			  Fails the build when a Spring jar (BOOT-INF/lib/spring-*.jar) comes after
+			  kernel-auth-adapter in the repackaged jar's BOOT-INF/classpath.idx: the adapter
+			  bundles older Spring classes and must not shadow the real ones. Runs at verify,
+			  after repackage (package). Version from spring-boot-starter-parent.
+			  Allowed after the adapter: the Spring jars only the adapter itself brings in
+			  (Maven lists a dependency's own dependencies right after it) and
+			  spring-boot-jarmode-tools, which repackage appends.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>check-adapter-classpath-order</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<loadresource property="boot.classpath.idx" failonerror="false">
+									<zipentry zipfile="${project.build.directory}/${project.build.finalName}.jar" name="BOOT-INF/classpath.idx"/>
+								</loadresource>
+								<fail message="kernel-auth-adapter is ahead of Spring jars in BOOT-INF/classpath.idx of ${project.build.finalName}.jar: keep it the last dependency in admin/admin-service/pom.xml">
+									<condition>
+										<and>
+											<isset property="boot.classpath.idx"/>
+											<matches string="${boot.classpath.idx}" pattern="kernel-auth-adapter[^\n]*\n.*BOOT-INF/lib/spring-(?!(boot-jarmode-tools|boot-reactor-netty|boot-netty|boot-reactor|boot-webflux|boot-http-codec|webflux|cloud-starter-loadbalancer|cloud-loadbalancer)-[0-9])[^/&quot;]*\.jar" singleline="true"/>
+										</and>
+									</condition>
+								</fail>
+								<echo level="info" message="classpath order check: only the adapter's own Spring jars follow kernel-auth-adapter in BOOT-INF/classpath.idx"/>
+							</target>
 						</configuration>
 					</execution>
 				</executions>
@@ -628,58 +786,18 @@
 				</configuration>
 
 			</plugin>
--->			<!-- Unit tests only: kernel-auth-adapter is kept off the test classpath (see surefire below), but
-			     kernel-authcodeflowproxy-api needs the OpenID bridge SPIs it bundles (e.g. LoginService).
-			     Unpack just io/mosip/kernel/openid into test-classes; nothing is added to the application jar. -->
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-dependency-plugin</artifactId>
-				<executions>
-					<execution>
-						<id>unpack-auth-adapter-openid-for-tests</id>
-						<phase>process-test-classes</phase>
-						<goals>
-							<goal>unpack</goal>
-						</goals>
-						<configuration>
-							<artifactItems>
-								<artifactItem>
-									<groupId>io.mosip.kernel</groupId>
-									<artifactId>kernel-auth-adapter</artifactId>
-									<version>${kernel.auth.adapter.version}</version>
-									<includes>io/mosip/kernel/openid/**</includes>
-									<outputDirectory>${project.build.testOutputDirectory}</outputDirectory>
-								</artifactItem>
-							</artifactItems>
-							<!-- unpack every build: an IDE rebuild can wipe test-classes but leave the plugin's marker file -->
-							<overWriteReleases>true</overWriteReleases>
-							<overWriteSnapshots>true</overWriteSnapshots>
-						</configuration>
-					</execution>
-				</executions>
-			</plugin>
-			<plugin>
+-->			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>${maven.surefire.plugin.version}</version>
 				<configuration>
 					<skipTests>${skipTests}</skipTests>
 					<skip>false</skip>
-					<!-- kernel-auth-adapter ships in the application jar but is kept off the
-					     unit-test classpath, which is the classpath these tests were written
-					     against (the adapter used to be downloaded into the container at
-					     start-up instead of being a build dependency).
-
-					     It matters because io.mosip.commons.packet.config.PacketManagerConfig
-					     declares @ComponentScan("io.mosip.kernel.auth.*"), so merely having the
-					     adapter on the classpath pulls its BeanConfig into any context that
-					     scans io.mosip.commons - and BeanConfig's 'restTemplate'/'selfTokenRestTemplate'
-					     beans collide by name with the trust-all-SSL ones TestConfig defines for
-					     MockRestServiceServer. Production wants the adapter's beans; these tests
-					     deliberately substitute them. -->
-					<classpathDependencyExcludes>
-						<classpathDependencyExclude>io.mosip.kernel:kernel-auth-adapter</classpathDependencyExclude>
-					</classpathDependencyExcludes>
+					<!-- All tests (admin, masterdata, PMS) run in this one execution. kernel-auth-adapter is on the
+					     test classpath as in production: last, behind the project's Spring jars. The tests use its
+					     classes, not its beans: io.mosip.mergedtest.support.PacketManagerTestConfig replaces
+					     PacketManagerConfig, whose @ComponentScan("io.mosip.kernel.auth.*") would register the
+					     adapter's RestTemplate beans and security filter chain next to the test ones. -->
 					<argLine>
 						${argLine} --add-opens java.xml/jdk.xml.internal=ALL-UNNAMED
 						--add-modules=ALL-SYSTEM
@@ -687,6 +805,16 @@
 						--illegal-access=permit
 					</argLine>
 				</configuration>
+				<executions>
+					<execution>
+						<id>default-test</id>
+						<configuration>
+							<excludes>
+								<exclude>**/*$*</exclude>
+							</excludes>
+						</configuration>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

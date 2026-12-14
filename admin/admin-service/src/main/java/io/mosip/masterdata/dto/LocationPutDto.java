@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.Range;
 
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.StringFormatter;
 import io.mosip.masterdata.validator.ValidLangCode;
 import lombok.AllArgsConstructor;

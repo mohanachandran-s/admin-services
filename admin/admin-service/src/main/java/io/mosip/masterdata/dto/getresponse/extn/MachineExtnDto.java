@@ -2,7 +2,7 @@ package io.mosip.masterdata.dto.getresponse.extn;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.StringFormatter;
 import io.mosip.masterdata.validator.ValidLangCode;
 import io.swagger.annotations.ApiModelProperty;

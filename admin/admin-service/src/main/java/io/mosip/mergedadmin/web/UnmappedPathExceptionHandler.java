@@ -10,8 +10,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import io.mosip.kernel.core.exception.ServiceError;
-import io.mosip.kernel.core.http.ResponseWrapper;
 import io.mosip.mergedadmin.module.ServiceModule;
 
 /**
@@ -36,7 +34,8 @@ import io.mosip.mergedadmin.module.ServiceModule;
  * 404 in place. The prefixes and handlers come from each service's {@link ServiceModule}
  * declaration; the longest matching prefix wins, so {@code /v1/admin/masterdata} goes to
  * masterdata rather than admin. A merged service adds its prefix in its own declaration
- * ({@code /v1/syncdata}: {@code KER-SNC-500}; {@code /v1/hotlist}: {@code ADM-HTL-015} with HTTP 200).
+ * ({@code /v1/syncdata}: {@code KER-SNC-500}; {@code /v1/hotlist}: {@code ADM-HTL-015} with HTTP 200;
+ * the PMS prefixes: the 404 problem detail of standalone PMS).
  * </p>
  *
  * <p>
@@ -53,10 +52,14 @@ public class UnmappedPathExceptionHandler {
 		this.serviceModules = serviceModules;
 	}
 
+	/**
+	 * @param <T> the response body type: {@code ResponseWrapper<ServiceError>} for admin and
+	 *            masterdata, a problem detail for PMS; Spring writes the body by its runtime type
+	 */
 	@ExceptionHandler(NoResourceFoundException.class)
-	public ResponseEntity<ResponseWrapper<ServiceError>> handleUnmappedRequest(
-			final HttpServletRequest httpServletRequest, NoResourceFoundException e)
-			throws IOException, NoResourceFoundException {
+	@SuppressWarnings("unchecked")
+	public <T> ResponseEntity<T> handleUnmappedRequest(final HttpServletRequest httpServletRequest,
+			NoResourceFoundException e) throws IOException, NoResourceFoundException {
 		// the full URI as the client sent it - the application has no context-path
 		String path = httpServletRequest.getRequestURI();
 		ServiceModule owner = null;
@@ -70,10 +73,9 @@ public class UnmappedPathExceptionHandler {
 			}
 		}
 		if (owner != null) {
-			ResponseEntity<ResponseWrapper<ServiceError>> response = owner.unmappedRequestHandler()
-					.handle(httpServletRequest, e);
+			ResponseEntity<?> response = owner.unmappedRequestHandler().handle(httpServletRequest, e);
 			if (response != null) {
-				return response;
+				return (ResponseEntity<T>) response;
 			}
 		}
 		// rethrowing the same exception leaves it unresolved, so Spring answers with its 404

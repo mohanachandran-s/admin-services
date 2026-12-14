@@ -6,7 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import io.mosip.admin.dto.RoleExtnDto;
+import io.mosip.mergedadmin.common.role.RoleExtnDto;
 import io.mosip.admin.service.RoleService;
 
 @Service

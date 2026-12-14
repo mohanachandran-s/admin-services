@@ -14,6 +14,8 @@ import io.mosip.kernel.core.exception.ServiceError;
 import io.mosip.masterdata.constant.ValidationErrorCode;
 import io.mosip.masterdata.dto.request.FilterDto;
 import io.mosip.masterdata.exception.ValidationException;
+import io.mosip.mergedadmin.common.search.FilterColumn;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 
 /**
  * Class that validates the fields annotated with {@link FilterColumn}.

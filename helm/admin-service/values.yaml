@@ -22,8 +22,13 @@ clusterDomain: cluster.local
 ##
 extraDeploy: []
 ## Number of nodes
+## Must stay 1 (PMS-INTO-ADMIN decision Q4): the merged admin + partner management service runs scheduled
+## jobs without a cluster lock. The deployment template fails for replicaCount > 1 or autoscaling.enabled.
 ##
 replicaCount: 1
+## Horizontal Pod Autoscaler. Not supported for this chart (see replicaCount); kept only so the guard can refuse it.
+autoscaling:
+  enabled: false
 service:
   type: ClusterIP
   port: 80
@@ -72,7 +77,8 @@ startupProbe:
   initialDelaySeconds: 0
   periodSeconds: 10
   timeoutSeconds: 5
-  failureThreshold: 30
+  ## 30 + 2: window raised by the measured merged startup delta (median 56.2 s - admin base 45.6 s = 10.6 s -> 2 periods).
+  failureThreshold: 32
   successThreshold: 1
 livenessProbe:
   enabled: true
@@ -112,16 +118,21 @@ resources:
   # choice for the user. This also increases chances charts run on environments with little
   # resources, such as Minikube. If you do want to specify resources, uncomment the following
   # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  ## Merged admin + partner management (PMS-INTO-ADMIN): admin 500m/250m + PMS 700m/100m CPU.
   limits:
-    cpu: 500m
-    memory: 2700Mi
+    cpu: 1200m
+    memory: 5000Mi
   requests:
-    cpu: 250m
-    memory: 1620Mi
+    cpu: 350m
+    memory: 2700Mi
 additionalResources:
   ## Specify any JAVA_OPTS string here. These typically will be specified in conjunction with above resources
   ## Example: java_opts: "-Xms500M -Xmx500M"
-  javaOpts: "-Xms1215M -Xmx2025M"
+  javaOpts: "-Xms2560M -Xmx3584M"
+## Spring Boot embedded Tomcat max worker threads (admin + partner management traffic in one pod).
+## Rendered as SERVER_TOMCAT_THREADS_MAX by the deployment template.
+tomcat:
+  maxThreads: 300
 ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container
 ## Clamav container already runs as 'mosip' user, so we may not need to enable this
 containerSecurityContext:

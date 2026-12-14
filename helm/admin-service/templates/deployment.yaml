@@ -1,3 +1,10 @@
+{{- /* Replica guard (PMS-INTO-ADMIN Q4): one pod only, scheduled jobs run without a cluster lock. */}}
+{{- if gt (int .Values.replicaCount) 1 }}
+{{- fail (printf "replicaCount=%v is not supported: admin-service (with partner management) must run 1 replica (no scheduler lock)" .Values.replicaCount) }}
+{{- end }}
+{{- if and .Values.autoscaling .Values.autoscaling.enabled }}
+{{- fail "autoscaling.enabled=true is not supported: admin-service (with partner management) must run 1 replica (no scheduler lock)" }}
+{{- end }}
 apiVersion: {{ include "common.capabilities.deployment.apiVersion" . }}
 kind: Deployment
 metadata:
@@ -94,6 +101,10 @@ spec:
               value: {{ .Values.containerSecurityContext.runAsUser }}
             - name: JDK_JAVA_OPTIONS
               value: {{ .Values.additionalResources.javaOpts }}
+            {{- if .Values.tomcat.maxThreads }}
+            - name: SERVER_TOMCAT_THREADS_MAX
+              value: {{ .Values.tomcat.maxThreads | quote }}
+            {{- end }}
             {{- if .Values.extraEnvVars }}
             {{- include "common.tplvalues.render" (dict "value" .Values.extraEnvVars "context" $) | nindent 12 }}
             {{- end }}

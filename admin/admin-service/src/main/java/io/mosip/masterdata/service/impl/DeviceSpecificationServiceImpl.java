@@ -36,7 +36,7 @@ import io.mosip.masterdata.dto.request.FilterValueDto;
 import io.mosip.masterdata.dto.request.Pagination;
 import io.mosip.masterdata.dto.request.SearchFilter;
 import io.mosip.masterdata.dto.request.SearchSort;
-import io.mosip.masterdata.dto.response.ColumnCodeValue;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 import io.mosip.masterdata.dto.response.FilterResponseCodeDto;
 import io.mosip.masterdata.dto.response.PageResponseDto;
 import io.mosip.masterdata.entity.Device;
@@ -60,7 +60,7 @@ import io.mosip.masterdata.utils.MetaDataUtils;
 import io.mosip.masterdata.utils.OptionalFilter;
 import io.mosip.masterdata.utils.PageUtils;
 import io.mosip.masterdata.validator.FilterColumnValidator;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
 
 /**

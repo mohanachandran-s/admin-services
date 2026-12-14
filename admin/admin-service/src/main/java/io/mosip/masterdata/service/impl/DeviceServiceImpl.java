@@ -52,10 +52,11 @@ import io.mosip.masterdata.repository.RegistrationCenterRepository;
 import io.mosip.masterdata.service.DeviceHistoryService;
 import io.mosip.masterdata.service.DeviceService;
 import io.mosip.masterdata.service.ZoneService;
-import io.mosip.masterdata.validator.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 import io.mosip.masterdata.validator.FilterColumnValidator;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 
 /**
  * This class have methods to fetch and save Device Details

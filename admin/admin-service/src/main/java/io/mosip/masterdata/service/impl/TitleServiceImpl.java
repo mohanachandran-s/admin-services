@@ -5,7 +5,6 @@ import java.util.Collections;
 import java.util.List;
 
 import jakarta.transaction.Transactional;
-import jakarta.transaction.Transactional;
 
 import io.mosip.masterdata.dto.response.FilterResult;
 import org.slf4j.Logger;

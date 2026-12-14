@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Entrypoint of the local keymanager container.
 # Starts keymanager without the auth adapter (the image normally downloads it at start), so its
-# APIs are open to admin-service. On first start, creates the ROOT, KERNEL and KERNEL:SIGN keys.
+# APIs are open to admin-service. On first start, creates the ROOT, KERNEL and KERNEL:SIGN keys; creates the PMS key when missing.
 set -euo pipefail
 
 KM_URL="http://127.0.0.1:8088/v1/keymanager"
@@ -50,6 +50,14 @@ else
   generate_master_key KERNEL
   generate_master_key KERNEL SIGN
   sign_key_ready || { log "ERROR: KERNEL:SIGN certificate not available"; exit 1; }
+fi
+
+# The partner-management module embedded in admin-service has its own master key (key policy PMS).
+# Checked on every start, so a keystore created before PMS was merged gets it too (force=false: no-op if present).
+if curl -fsS "${KM_URL}/getCertificate?applicationId=PMS&referenceId=" 2>/dev/null | grep -q '"certificate"'; then
+  log "PMS key already present"
+else
+  generate_master_key PMS
 fi
 
 touch "$READY_MARKER"

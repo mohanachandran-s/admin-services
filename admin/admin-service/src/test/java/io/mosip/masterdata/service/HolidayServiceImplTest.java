@@ -7,7 +7,7 @@ import io.mosip.masterdata.dto.request.SearchFilter;
 import io.mosip.masterdata.dto.response.HolidaySearchDto;
 import io.mosip.masterdata.entity.Location;
 import io.mosip.masterdata.service.impl.HolidayServiceImpl;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;

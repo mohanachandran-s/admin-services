@@ -10,10 +10,12 @@ import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfigur
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
+import io.mosip.pms.config.PmsModuleImportConfig;
 
 /**
  * Entry point of the merged admin-services application.
@@ -44,6 +46,12 @@ import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
  * master datasource. {@code MasterDataSourceConfig} already maps
  * masterdata's entities and repositories explicitly.
  * </p>
+ *
+ * <p>
+ * Partner management (PMS) is imported, never scanned: {@code io.mosip.pms} is absent from the
+ * component scan and {@link PmsModuleImportConfig} brings in the PMS module, gated by its own
+ * {@code @ConditionalOnProperty} ({@value PmsModuleImportConfig#ENABLED_PROPERTY}).
+ * </p>
  */
 @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class,
 		DataSourceTransactionManagerAutoConfiguration.class, HibernateJpaAutoConfiguration.class })
@@ -67,6 +75,7 @@ import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
 		// DataMapperImpl would be a second, unconfigured candidate for the same type.
 		excludeFilters = { @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
 				classes = { DataMapperImpl.class }) })
+@Import(PmsModuleImportConfig.class)
 public class AdminBootApplication {
 
 	public static void main(String[] args) {

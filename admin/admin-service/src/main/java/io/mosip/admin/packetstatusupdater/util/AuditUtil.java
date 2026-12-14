@@ -29,8 +29,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.mosip.admin.packetstatusupdater.constant.AuditErrorCode;
-import io.mosip.admin.packetstatusupdater.dto.AuditRequestDto;
-import io.mosip.admin.packetstatusupdater.dto.AuditResponseDto;
+import io.mosip.mergedadmin.common.audit.AuditRequestDto;
+import io.mosip.mergedadmin.common.audit.AuditResponseDto;
 import io.mosip.admin.packetstatusupdater.exception.MasterDataServiceException;
 import io.mosip.admin.packetstatusupdater.exception.ValidationException;
 import io.mosip.kernel.core.authmanager.exception.AuthNException;

@@ -13,6 +13,7 @@ The **Admin module** provides a secure and configurable system for:
 - Packet status tracking.
 - RID recovery.
 - Resuming paused registrations.
+- Partner management (PMS): partners, devices, OAuth/OIDC clients, MISP licences and policies.
 
 It exposes a set of APIs that enable administrators to manage operational data efficiently. A reference front-end implementation is available in the **[Admin UI repository](https://github.com/mosip/admin-ui/)**.
 
@@ -21,16 +22,18 @@ For a complete functional overview and capabilities, refer to the **[official do
 
 The Admin module contains the following services:
 
-1. **[Admin Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/admin-service)** - Core administrative functionality
-2. **Masterdata Service** - Master data management, served by Admin Service under `/v1/masterdata` (see [README-masterdata.md](admin/admin-service/README-masterdata.md))
-3. **[Sync Data Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/kernel-syncdata-service)** - Data synchronization
-4. **[Hotlist Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/hotlist-service)** - Hotlist management
+1. **[Admin Service](admin/admin-service)** - One application with three modules:
+   - admin: core administrative functionality, under `/v1/admin`;
+   - masterdata: master data management, under `/v1/masterdata` (see [README-masterdata.md](admin/admin-service/README-masterdata.md));
+   - partner management (PMS, formerly `partner-management-service`): under `/v1/partnermanager` and `/v1/policymanager`, with its own database `mosip_pms`.
+2. **[Sync Data Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/kernel-syncdata-service)** - Data synchronization
+3. **[Hotlist Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/hotlist-service)** - Hotlist management
 
 ## Database
 
 Before starting the local setup, execute the required SQL scripts to initialize the database.
 
-All database SQL scripts are available in the [db_scripts](db_scripts) directory.
+All database SQL scripts are available in the [db_scripts](db_scripts) directory (`mosip_master`, `mosip_hotlist`, `mosip_pms`).
 
 ## Local Setup
 
@@ -51,7 +54,7 @@ Before you begin, ensure you have the following installed:
 
 ### Runtime Dependencies
 
-- Add `kernel-auth-adapter.jar` to the classpath, or include it as a Maven dependency — [Download](https://oss.sonatype.org/#nexus-search;gav~~kernel-auth-adapter~1.3.0-SNAPSHOT~~)
+- `kernel-auth-adapter` is packaged in the admin-service jar. Sync Data Service and Hotlist Service load `kernel-auth-adapter.jar` at runtime (their Dockerfiles download it) — [Download](https://oss.sonatype.org/#nexus-search;gav~~kernel-auth-adapter~1.3.0-SNAPSHOT~~)
 
 ### Configuration
 
@@ -59,6 +62,7 @@ Before you begin, ensure you have the following installed:
 Please refer to the required released tagged version for configuration.
 [Configuration-Admin](https://github.com/mosip/mosip-config/blob/master/admin-default.properties) and
 [Configuration-Application](https://github.com/mosip/mosip-config/blob/master/application-default.properties) are defined here. You need to run the config-server along with the files mentioned above.
+- Admin Service has one configuration for all its modules (the config server's `application`, `kernel` and `admin` files). The partner management settings are in `admin-default.properties`; `partner-management-default.properties` is not read. A setting whose partner management value must differ from admin's is named `pms.<key>`: partner management reads `pms.<key>` first, then `<key>`; admin and masterdata read only `<key>`. Admin Service does not start when a required `pms.` setting is missing. See the [upgrade guide](docs/pms/upgrade-pms-into-admin-service.md) and [docs/pms/configuration.md](docs/pms/configuration.md).
 - For generating clients, refer to MOSIP’s documentation here: [Client Generation Guide](https://docs.mosip.io/1.2.0/interoperability/integrations/mosip-crvs/approach/technical-details#id-1.-create-client-id-role-for-the-crvs)
 - To authenticate a client, use the Auth Manager API as described here: [Auth API Documentation](https://docs.mosip.io/1.2.0/interoperability/integrations/mosip-crvs/approach/technical-details#id-2.-fetch-access-token-to-call-the-apis)
 
@@ -76,6 +80,8 @@ The following properties must be configured with your environment-specific value
 - `keycloak.external.url` - External Keycloak URL (passed as environment variable)
 - `mosip.admin.client.secret` - Admin client secret for Keycloak (passed as environment variable)
 - `mosip.regproc.client.secret` - Registration processor client secret (passed as environment variable)
+- `mosip.pms.client.secret` - Partner management client secret for Keycloak (passed as environment variable)
+- `keycloak.admin.password` - Keycloak admin password, used by partner management (passed as environment variable)
 
 **Service URLs:**
 - `mosip.kernel.authmanager.url` - Auth manager service URL
@@ -92,12 +98,14 @@ The following properties must be configured with your environment-specific value
 - `mosip.admin-services.cookie.security` - Cookie security flag (default: true)
 
 **Note**:
-- **If using config-server**: Properties marked as environment variables (e.g., `db.dbuser.password`, `keycloak.internal.url`, `keycloak.external.url`, `mosip.admin.client.secret`, `mosip.regproc.client.secret`) must be passed through the config-server's 'overrides' environment variables and should NOT be defined in property files. Refer to the config-server helm chart for more details.
+- **If using config-server**: Properties marked as environment variables (e.g., `db.dbuser.password`, `keycloak.internal.url`, `keycloak.external.url`, `mosip.admin.client.secret`, `mosip.regproc.client.secret`, `mosip.pms.client.secret`, `keycloak.admin.password`) must be passed through the config-server's 'overrides' environment variables and should NOT be defined in property files. Refer to the config-server helm chart for more details.
 - **If using application properties directly**: Update these properties directly in your `application.properties` or `admin-default.properties` file with your environment-specific values.
 
 ## Installation
 
 ### Local Setup (for Development or Contribution)
+
+For Admin Service, [`admin/local-dev-setup`](admin/local-dev-setup/README.md) starts everything it needs in Docker (PostgreSQL, a config server, keymanager, WireMock in place of Keycloak and the other MOSIP services) with `run-local-stack.sh` or `run-local-stack.bat`, checks it with `smoke`, and runs both API test rigs against it. The steps below are the manual alternative.
 
 1. Make sure the config server is running. For detailed instructions on setting up and running the config server, refer to the [MOSIP Config Server Setup Guide](https://docs.mosip.io/1.2.0/modules/registration-processor/registration-processor-developers-guide#environment-setup).
 
@@ -118,11 +126,9 @@ mvn clean install -Dmaven.javadoc.skip=true -Dgpg.skip=true
 
 4. Start the application:
     - Click the Run button in your IDE, or
-    - Run via command: `java -jar target/specific-service:<$version>.jar`
+    - Run via command: `java -jar admin/admin-service/target/admin-service-<version>.jar`
 
-    **Note**: To run admin-service unit tests from the IDE, run `mvn test-compile` in `admin/admin-service` first (and again after an IDE "Rebuild"), or set the IDE to delegate builds to Maven. The Maven build copies classes the tests need from `kernel-auth-adapter` into `target/test-classes`.
-
-5. Verify Swagger is accessible at: `http://localhost:8080/v1/admin/swagger-ui/index.html`
+5. Verify Swagger is accessible at: `http://localhost:8086/v1/admin/swagger-ui/index.html` (Admin Service's local port; one page with a group per module)
 
 ### Local Setup with Docker (Easy Setup for Demos)
 
@@ -130,14 +136,16 @@ mvn clean install -Dmaven.javadoc.skip=true -Dgpg.skip=true
 
 Recommended for users who want a quick, ready-to-use setup — testers, students, and external users.
 
-Pull the latest pre-built images from Docker Hub using the following commands:
+Pull the pre-built images of a release from Docker Hub:
 
 ```text
-docker pull mosipid/admin-service:1.2.1.2
-docker pull mosipid/kernel-masterdata-service:1.2.1.2
-docker pull mosipid/kernel-syncdata-service:1.2.1.2
-docker pull mosipid/hotlist-service:1.2.1.2
+docker pull mosipid/admin-service:<version>
+docker pull mosipid/kernel-syncdata-service:<version>
+docker pull mosipid/hotlist-service:<version>
 ```
+
+From this version on, `admin-service` contains masterdata and partner management. The `kernel-masterdata-service` and
+`partner-management-service` images are no longer built; an older tag of them belongs to an older release.
 
 #### Option 2: Build Docker Images Locally
 
@@ -182,6 +190,12 @@ Access the services at `http://localhost:<port>` using the port mappings listed 
 
 To deploy Admin services on a Kubernetes cluster, refer to the [Sandbox Deployment Guide](https://docs.mosip.io/1.2.0/deploymentnew/v3-installation).
 
+Helm charts are in [`helm/`](helm), installers in [`deploy/`](deploy). Partner management is served by `admin-service`
+(namespace `admin`), which must run one replica. The [`pms-partner`](helm/pms-partner/README.md) chart in namespace
+`pms` deploys no pod: its ExternalName Services `pms-partner` and `pms-policy` keep `http://pms-partner.pms` and
+`http://pms-policy.pms` working for callers in the cluster, and its VirtualService keeps the gateway routes. Upgrading an
+existing installation: [`docs/pms/upgrade-pms-into-admin-service.md`](docs/pms/upgrade-pms-into-admin-service.md).
+
 ## Usage
 
 ### Admin UI
@@ -202,7 +216,9 @@ To learn more about admin services from a functional perspective and use case sc
 
 ## Testing
 
-Automated functional tests are available in the [Functional Tests repository](api-test).
+Automated functional tests (API test rigs): [api-test](api-test) for admin and masterdata, [api-test-pms](api-test-pms)
+for partner management. Both run against the local stack in [`admin/local-dev-setup`](admin/local-dev-setup/README.md)
+or a MOSIP environment.
 
 ## Contribution & Community
 

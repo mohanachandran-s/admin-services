@@ -1,9 +1,11 @@
 package io.mosip.admin;
 
+import io.mosip.commons.packet.config.PacketManagerConfig;
 import io.mosip.commons.packet.impl.OnlinePacketCryptoServiceImpl;
 import io.mosip.commons.packet.keeper.PacketKeeper;
 import io.mosip.masterdata.config.MasterDataSourceConfig;
 import io.mosip.masterdata.service.MachineService;
+import io.mosip.mergedtest.support.PacketManagerTestConfig;
 
 import javax.validation.Validator;
 
@@ -23,10 +25,12 @@ import org.springframework.context.annotation.*;
 		DataSourceTransactionManagerAutoConfiguration.class, HibernateJpaAutoConfiguration.class })
 @ComponentScan(value = {"io.mosip.admin.*","io.mosip.mergedadmin.*","io.mosip.commons.*","io.mosip.kernel.biometrics.*",
 		 "io.mosip.kernel.idvalidator.rid.*"},
-		excludeFilters = @ComponentScan.Filter(type = FilterType.ASPECTJ,
-		pattern = "io.mosip.kernel.lkeymanager.repository.*"))
+		excludeFilters = {
+				@ComponentScan.Filter(type = FilterType.ASPECTJ, pattern = "io.mosip.kernel.lkeymanager.repository.*"),
+				@ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { PacketManagerConfig.class }) })
 // MasterDataSourceConfig lives in masterdata's package, outside the scan above.
-@Import(MasterDataSourceConfig.class)
+// PacketManagerTestConfig replaces PacketManagerConfig, which would scan the auth adapter's beans.
+@Import({ MasterDataSourceConfig.class, PacketManagerTestConfig.class })
 public class TestBootApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(TestBootApplication.class, args);

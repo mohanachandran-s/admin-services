@@ -62,6 +62,7 @@ import io.mosip.masterdata.utils.MetaDataUtils;
 import io.mosip.masterdata.utils.PageUtils;
 import io.mosip.masterdata.validator.FilterColumnValidator;
 import io.mosip.masterdata.validator.FilterTypeValidator;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 
 /**
  * Class will fetch Location details based on various parameters this class is

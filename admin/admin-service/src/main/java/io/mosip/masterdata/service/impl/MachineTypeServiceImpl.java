@@ -26,7 +26,7 @@ import io.mosip.masterdata.dto.getresponse.extn.MachineTypeExtnDto;
 import io.mosip.masterdata.dto.request.FilterDto;
 import io.mosip.masterdata.dto.request.FilterValueDto;
 import io.mosip.masterdata.dto.request.SearchFilter;
-import io.mosip.masterdata.dto.response.ColumnCodeValue;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 import io.mosip.masterdata.dto.response.FilterResponseCodeDto;
 import io.mosip.masterdata.dto.response.PageResponseDto;
 import io.mosip.masterdata.entity.Machine;

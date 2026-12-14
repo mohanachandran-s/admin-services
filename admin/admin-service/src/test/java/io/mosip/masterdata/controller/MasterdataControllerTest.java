@@ -78,7 +78,7 @@ import io.mosip.masterdata.dto.postresponse.CodeResponseDto;
 import io.mosip.masterdata.dto.postresponse.PostLocationCodeResponseDto;
 import io.mosip.masterdata.dto.request.FilterDto;
 import io.mosip.masterdata.dto.request.FilterValueDto;
-import io.mosip.masterdata.dto.response.ColumnCodeValue;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 import io.mosip.masterdata.dto.response.FilterResponseCodeDto;
 import io.mosip.masterdata.dto.response.LocationPostResponseDto;
 import io.mosip.masterdata.dto.response.LocationPutResponseDto;

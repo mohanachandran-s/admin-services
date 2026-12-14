@@ -15,6 +15,7 @@ import io.mosip.masterdata.constant.ValidationErrorCode;
 import io.mosip.masterdata.dto.request.SearchFilter;
 import io.mosip.masterdata.exception.RequestException;
 import io.mosip.masterdata.exception.ValidationException;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 
 /**
  * Validator class for validating the search filter against the

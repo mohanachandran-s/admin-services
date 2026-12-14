@@ -18,7 +18,7 @@ import io.mosip.masterdata.TestBootApplication;
 import io.mosip.masterdata.utils.AuditUtil;
 import io.mosip.masterdata.utils.MasterdataSearchHelper;
 import io.mosip.masterdata.utils.ZoneUtils;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.jupiter.api.BeforeEach;

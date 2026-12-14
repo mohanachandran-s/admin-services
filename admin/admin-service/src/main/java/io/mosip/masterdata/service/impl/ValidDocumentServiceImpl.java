@@ -68,7 +68,7 @@ import io.mosip.masterdata.utils.MetaDataUtils;
 import io.mosip.masterdata.utils.OptionalFilter;
 import io.mosip.masterdata.utils.PageUtils;
 import io.mosip.masterdata.validator.FilterColumnValidator;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
 
 /**

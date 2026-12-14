@@ -1,0 +1,97 @@
+## Alias-only chart (ADR-PMS-3, PMS-INTO-ADMIN).
+## Partner management (/v1/partnermanager, /v1/policymanager) is served by admin-service in namespace admin.
+## This chart deploys no pods: only ExternalName Services named pms-partner and pms-policy (so http://pms-partner.pms
+## and http://pms-policy.pms keep resolving for in-cluster callers) and the unchanged VirtualService for the gateway routes.
+## Install it only after admin-service is healthy; roll back by reinstalling the previous chart version.
+
+## Add labels to all the deployed resources
+##
+commonLabels:
+  app.kubernetes.io/component: mosip
+
+## Add annotations to all the deployed resources
+##
+commonAnnotations: {}
+
+## Kubernetes Cluster Domain
+##
+clusterDomain: cluster.local
+
+## Extra objects to deploy (value evaluated as a template)
+##
+extraDeploy: []
+
+## Alias target: DNS name of the admin-service Service that now serves partner management.
+## The Service port below is forwarded unchanged to this host (admin-service Service port 80 -> container 8098).
+alias:
+  externalName: admin-service.admin.svc.cluster.local
+
+service:
+  ## Fixed to ExternalName by the template; port must match the admin-service Service port.
+  port: 80
+
+## Second alias with the same target and port: a Service named pms-policy in the release namespace (pms), so
+## mosip.pms.policymanager.url=http://pms-policy.pms (application-default.properties) keeps working with no
+## configuration change. Set enabled: false where another release still owns a Service of this name (for example a
+## pms-policy release installed before the partner/policy merge) or where no caller uses that URL.
+policyAlias:
+  enabled: true
+  name: pms-policy
+
+## Specifies whether a ServiceAccount should be created (kept for release compatibility; no pod uses it)
+##
+serviceAccount:
+  create: true
+  ## The name of the ServiceAccount to use.
+  ## If not set and create is true, a name is generated using the fullname template
+  ##
+  name:
+
+## Partner management needs public access.
+istio:
+  enabled: true
+  gateways:
+    - istio-system/public
+    - istio-system/internal
+  ## One service serves the partner and the policy APIs (policy-management-service merged into
+  ## partner-management-service). Every prefix below is routed to this chart's service.
+  prefixes:
+    - /v1/partnermanager
+    - /v1/policymanager
+  corsPolicy:
+    allowOrigins:
+      - prefix: https://pmp.sandbox.xyz.net
+    allowCredentials: true
+    allowHeaders:
+      - Accept
+      - Accept-Encoding
+      - Accept-Language
+      - Connection
+      - Content-Type
+      - Cookie
+      - Host
+      - Referer
+      - Sec-Fetch-Dest
+      - Sec-Fetch-Mode
+      - Sec-Fetch-Site
+      - Sec-Fetch-User
+      - Origin
+      - Upgrade-Insecure-Requests
+      - User-Agent
+      - sec-ch-ua
+      - sec-ch-ua-mobile
+      - sec-ch-ua-platform
+      - x-xsrf-token
+      - xsrf-token
+    allowMethods:
+      - GET
+      - POST
+      - PATCH
+      - PUT
+      - DELETE
+    exposeHeaders:
+      - X-XSRF-TOKEN
+
+# Set configuration
+# springConfigNameEnv:
+# activeProfileEnv:

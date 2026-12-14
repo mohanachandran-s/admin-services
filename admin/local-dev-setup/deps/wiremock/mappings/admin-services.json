@@ -7,20 +7,10 @@
         "urlPathPattern": "/v1/auditmanager/audits"
       },
       "response": {
-        "status": 200,
-        "headers": {
-          "Content-Type": "application/json"
-        },
-        "jsonBody": {
-          "id": "mosip.local.stub",
-          "version": "v1",
-          "responsetime": "2026-01-01T00:00:00.000Z",
-          "metadata": null,
-          "response": {
-            "status": true
-          },
-          "errors": null
-        }
+        "proxyBaseUrl": "http://audit-stub:8080"
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/admin-default.properties:181 mosip.admin-services.audit.manager.api; deps/mosip-config/admin-default.properties:179 mosip.kernel.masterdata.audit-url; ../admin-service/src/main/resources/application-local.properties:37-39 (http://localhost:8083); forwarded to audit-stub (compose service audit-stub, deps/audit-stub), which validates the request and writes mosip_audit.audit.app_audit_log"
       }
     },
     {
@@ -57,6 +47,9 @@
           },
           "errors": null
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/kernel-default.properties:424 zone.user.details.url"
       }
     },
     {
@@ -66,11 +59,10 @@
         "urlPathPattern": "/hub/?"
       },
       "response": {
-        "status": 200,
-        "headers": {
-          "Content-Type": "text/plain"
-        },
-        "body": ""
+        "proxyBaseUrl": "http://websub-stub:8080"
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/application-default.properties:424-425 websub.hub.url, websub.publish.url (${mosip.websub.url}/hub/; ../admin-service/src/main/resources/application-local.properties:44 mosip.websub.url=http://localhost:8083, shared by admin and the embedded PMS); forwarded to websub-stub (compose service websub-stub, deps/websub-stub): 202, and a PMS publish is written into mosip_ida"
       }
     },
     {
@@ -102,6 +94,9 @@
             }
           ]
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/kernel-default.properties:387 PACKET_PAUSE_API"
       }
     },
     {
@@ -133,6 +128,9 @@
             }
           ]
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/kernel-default.properties:387 PACKET_PAUSE_API"
       }
     },
     {
@@ -159,6 +157,9 @@
             }
           ]
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/kernel-default.properties:386 PACKET_RESUME_API"
       }
     },
     {
@@ -181,6 +182,9 @@
           "response": {},
           "errors": null
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/kernel-default.properties:386-387 PACKET_RESUME_API, PACKET_PAUSE_API"
       }
     },
     {
@@ -203,6 +207,9 @@
           "response": {},
           "errors": null
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/admin-default.properties:319 RETRIEVE_IDENTITY_API"
       }
     },
     {
@@ -225,6 +232,9 @@
           "response": {},
           "errors": null
         }
+      },
+      "metadata": {
+        "cite": "source: deps/mosip-config/admin-default.properties:324 DIGITAL_CARD_STATUS_URL"
       }
     },
     {
@@ -242,6 +252,29 @@
         "jsonBody": {
           "status": "UP"
         }
+      },
+      "metadata": {
+        "cite": "source: api-test rig dependency health checks (admin/local-dev-setup/AGENTS.md, API test rig)"
+      }
+    },
+    {
+      "name": "actuator-info",
+      "priority": 9,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/.*/actuator/info"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "app": "local-stub"
+        }
+      },
+      "metadata": {
+        "cite": "source: former standalone PMS local stack (git 2b8d1ad) pms/local-dev-setup/deps/wiremock/mappings/health/actuator.json actuator-info (API test rig build-info lookups of the other services); /v1/admin, /v1/masterdata, /v1/partnermanager, /v1/policymanager go to the app (gateway-*, priority 5)"
       }
     }
   ]

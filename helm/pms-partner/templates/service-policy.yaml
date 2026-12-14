@@ -1,0 +1,30 @@
+{{- /*
+Second alias (ADR-PMS-3): the policy APIs used to have their own Service, pms-policy. mosip-config still sets
+mosip.pms.policymanager.url=http://pms-policy.pms, so this Service keeps that name in the release namespace and
+resolves to admin-service like pms-partner. Switch it off with policyAlias.enabled=false.
+*/}}
+{{- if .Values.policyAlias.enabled }}
+{{- if not .Values.alias.externalName }}
+{{- fail "alias.externalName must be set (the admin-service FQDN, e.g. admin-service.admin.svc.cluster.local)" }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {{- include "common.labels.standard" . | nindent 4 }}
+    {{- if .Values.commonLabels }}
+    {{- include "common.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+    {{- end }}
+  name: {{ required "policyAlias.name must be set when policyAlias.enabled is true" .Values.policyAlias.name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    {{- if .Values.commonAnnotations }}
+    {{- include "common.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 4 }}
+    {{- end }}
+spec:
+  type: ExternalName
+  externalName: {{ .Values.alias.externalName }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      protocol: TCP
+{{- end }}

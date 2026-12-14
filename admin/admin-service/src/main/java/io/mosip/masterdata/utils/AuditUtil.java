@@ -37,7 +37,7 @@ import io.mosip.kernel.core.http.RequestWrapper;
 import io.mosip.kernel.core.http.ResponseWrapper;
 import io.mosip.kernel.core.util.DateUtils2;
 import io.mosip.masterdata.constant.AuditErrorCode;
-import io.mosip.masterdata.dto.AuditResponseDto;
+import io.mosip.mergedadmin.common.audit.AuditResponseDto;
 import io.mosip.masterdata.dto.request.AuditRequestDto;
 import io.mosip.masterdata.exception.MasterDataServiceException;
 import io.mosip.masterdata.exception.ValidationException;

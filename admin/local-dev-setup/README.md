@@ -4,16 +4,17 @@ Run, debug and test admin-service on your own machine, without a MOSIP cluster.
 
 - **admin-service** runs on the host, from your IDE or as a jar: set breakpoints and restart it in seconds.
 - **Its dependencies** run in Docker and start with one command.
+- **Optionally, admin-service in a container** too (compose profile `app`, port 8098), built from the CI `Dockerfile`: see "Running admin-service in a container".
 - **No Kubernetes or Keycloak** needed.
 
 ## What you get
 
 | | Details |
 |---|---|
-| **Real services** | PostgreSQL (`mosip_master`, `mosip_keymgr`), config server, keymanager |
-| **Mocked services** | WireMock stands in for the IAM (Keycloak / authmanager) and the other MOSIP services admin-service calls |
+| **Real services** | PostgreSQL (`mosip_master`, `mosip_keymgr`, `mosip_pms`), config server, keymanager |
+| **Mocked services** | WireMock stands in for the IAM (Keycloak / authmanager) and the other MOSIP services admin-service calls; three small Node stubs behind it (token-stub, audit-stub, websub-stub, ported from the former standalone PMS local stack) sign the API test rig logins and write audit and IDA rows |
 | **Ready-to-use data** | A fresh database built from the repo's `db_scripts`, filled with sample test data; tokens for test users and clients already generated |
-| **Built-in checks** | `smoke` checks the whole stack; the masterdata API test rig runs against it through WireMock |
+| **Built-in checks** | `smoke` checks the whole stack; the masterdata (`api-test`) and partner-management (`api-test-pms`) API test rigs run against it through WireMock |
 
 ## Where to start
 
@@ -21,7 +22,7 @@ Run, debug and test admin-service on your own machine, without a MOSIP cluster.
 |---|---|
 | 1. Install the tools | "Prerequisites" |
 | 2. Start the dependencies | "Run", step 1 |
-| 3. Start admin-service | "Run", step 2 |
+| 3. Start admin-service | "Run", step 2 (or in a container: "Running admin-service in a container") |
 | 4. Check the stack | "Verify the stack" |
 | 5. Call the APIs | "Authentication" |
 | 6. Run the API test rig | "API test rig" |
@@ -40,6 +41,9 @@ admin-service runs on your machine. Everything it calls runs in Docker.
  │                       │── config ──►│  config-server   :51200              │
  │  admin-service :8086  │── data ────►│  postgres        :5456               │
  │  (IDE or jar)         │── login ───►│  wiremock        :8083  (mocks)      │
+ │                       │  audit, hub │    ├─► token-stub   :8084  (rig logins)
+ │                       │             │    ├─► audit-stub   :8085           │
+ │                       │             │    └─► websub-stub  :9191           │
  │                       │── keys ────►│  keymanager      :8089               │
  └───────────────────────┘             │                                      │
                                        │  run once at start:                  │
@@ -50,11 +54,15 @@ admin-service runs on your machine. Everything it calls runs in Docker.
 
 | Component | Host port | Real / mock | Notes |
 |---|---|---|---|
-| admin-service | 8086 | real | runs on the host, not in Docker |
-| PostgreSQL | 5456 | real | `postgres` / `mosip123`; `masteruser`, `keymgruser` / `mosip123` |
+| admin-service | 8086 | real | runs on the host (IDE or jar) |
+| admin-service (optional) | 8098 | real | container `admin_local_admin_service`, compose profile `app` only (`up --app`); see "Running admin-service in a container" |
+| PostgreSQL | 5456 | real | `postgres` / `mosip123`; `masteruser`, `keymgruser`, `pmsuser` / `mosip123`; also `mosip_ida`, `mosip_audit` for the stubs |
 | Config server | 51200 | real | native mode over `deps/mosip-config` and `deps/keymanager/keymanager-local.properties` (port 51000 inside the container) |
-| WireMock | 8083 | mock | IAM, auditmanager, authmanager userdetails, WebSub hub, regproc, idrepo, digitalcard |
+| WireMock | 8083 | mock | IAM, authmanager userdetails, regproc, idrepo, digitalcard, PMS services; forwards rig logins to token-stub, `POST /v1/auditmanager/audits` to audit-stub, `/hub` to websub-stub |
 | Keymanager | 8089 | real | no token check; keys created on first start |
+| token-stub | 8084 | mock | Keycloak / authmanager stand-in for the API test rig users' logins forwarded by WireMock: signs a token per login, `preferred_username` = exact login name with the run prefix (`deps/token-stub/README.md`) |
+| audit-stub | 8085 | mock | auditmanager stand-in: validates the audit request, inserts into `mosip_audit.audit.app_audit_log` (`deps/audit-stub/README.md`) |
+| websub-stub | 9191 | mock | WebSub hub stand-in: 202 on register / subscribe / publish; a PMS publish is written into the `mosip_ida` tables, as IDA would (`deps/websub-stub/README.md`) |
 | keymanager-keys-init | – | – | runs `chown` on the keystore volume before keymanager starts, then exits |
 | masterdata-loader | – | real | `mosipid/masterdata-loader:1.3.1`, runs once and exits |
 
@@ -121,7 +129,25 @@ You can run a second admin-service next to the one in the IDE, for example to te
 | IDE | 8086 | IDE run configuration | `./run-local-stack.sh smoke` |
 | Second (jar) | 8096 | `./run-local-stack.sh build`, then `./run-local-stack.sh run 8096` | `./run-local-stack.sh smoke 8096` |
 
-The API test rig always tests 8086. To test the second instance with the rig, see `deps/wiremock/README.md` ("Changing the admin-service port for the API test rig").
+The API test rig tests 8086. To test the second instance with the rig: `./run-local-stack.sh gateway 8096`, and `./run-local-stack.sh gateway 8086` afterwards (see "API test rig").
+
+### Running admin-service in a container
+
+Optional, instead of the host run: compose profile `app` runs admin-service in Docker, from the same `Dockerfile` CI uses (`../admin-service/Dockerfile`) and the jar of your last `build`.
+
+| Step | Command |
+|---|---|
+| 1. Build the jar | `./run-local-stack.sh build` |
+| 2. Build the image `admin-service:local` and start everything | `./run-local-stack.sh up --app` (or `app up`): waits until the app container is `healthy` too: 40 to 100 s after the container starts, depending on host load (measured: 39 s on a quiet host, 86 to 100 s on a busy one); it gives up after about 5 minutes |
+| 3. Check it | `./run-local-stack.sh smoke 8098` |
+| 4. API test rigs against it | `./run-local-stack.sh gateway app`, run the rig (see "API test rig"), then `./run-local-stack.sh gateway 8086` |
+| 5. Stop only the app container | `./run-local-stack.sh app down` (the dependencies keep running) |
+
+- Same local config as the host run: profiles `default,local` (so `application-local.properties` applies) and the config server, here at `http://config-server:51000/config`.
+- `localhost:<host port>` means the container itself inside it, so `deps/docker-compose.yml` sets the dependency addresses as system properties (`JAVA_TOOL_OPTIONS`): `postgres:5432`, `wiremock:8080`, `keymanager:8088`, `config-server:51000`. They win over `application-local.properties` and the config server. A setting with a `pms.` entry needs its own option for PMS, as `-Dpms.mosip.websub.url` there. The JWT issuer stays `http://localhost:8083/auth/realms/mosip` (it is the tokens' `iss` value, not an address the app calls).
+- After a code or `application-local.properties` change: `build`, then `up --app` again (it rebuilds the image and recreates the container).
+- `app build` builds the image only. Its build context is only the `Dockerfile` and the jar: `target/` also holds the `-sources` and `-javadoc` jars, which the `Dockerfile`'s `COPY ./target/admin-service-*.jar` would also match.
+- Port 8098 is the port the `Dockerfile` exposes; it does not clash with the host runs on 8086 and 8096.
 
 ## Where the local configuration lives
 
@@ -129,7 +155,7 @@ The API test rig always tests 8086. To test the second instance with the rig, se
 |---|---|---|
 | admin-service config | `../admin-service/src/main/resources/application-local.properties` | **All local changes go here**: localhost URLs and ports, DB, and the values a cluster injects from secrets. Active only with the `local` profile |
 | Keymanager config | `deps/keymanager/keymanager-local.properties` | PKCS12 keystore, DB, placeholder salts, Spring Security off |
-| Shared config | `deps/mosip-config/*-default.properties`, `identity-mapping.json`, `applicanttype.mvel` | Verbatim copies from the `mosip-config` repo. Do not edit them (see `deps/mosip-config/README.md`) |
+| Shared config | `deps/mosip-config/*-default.properties`, `identity-mapping.json`, `applicanttype.mvel`, PMS policy schemas | Copies from the `mosip-config` repo. Do not edit them. `admin-default.properties` is the upstream text plus a block with the partner-management (PMS) settings (see `deps/mosip-config/README.md`) |
 | Containers, ports, images | `deps/docker-compose.yml` | |
 | Database setup | `deps/init.sql`, `deps/keymanager/db_scripts/mosip_keymgr/` | Run once, on an empty volume. The keymanager scripts are a verbatim copy (see `deps/keymanager/README.md`) |
 | Sample test data | `deps/mosip-data/xlsx/` | Verbatim copy from the `mosip-data` repo (see `deps/mosip-data/README.md`) |
@@ -150,6 +176,14 @@ admin-service gets the shared configuration from the config server, which serves
 3. `admin-default.properties`
 4. `kernel-default.properties`
 5. `application-default.properties`
+6. `application.properties` in the app
+
+**Partner management (PMS)** has no configuration of its own: it reads the same files. A setting whose PMS value differs from admin's is named `pms.<key>`; PMS reads `pms.<key>` first, then `<key>`. To change a PMS value locally, put it in `application-local.properties`:
+
+| The setting in `admin-default.properties` | Name to use in `application-local.properties` | As an option |
+|---|---|---|
+| `<key>` only | `<key>` | `-D<key>=<value>` |
+| also as `pms.<key>` | `pms.<key>` (a plain `<key>` changes only admin) | `-Dpms.<key>=<value>` |
 
 `application-local.properties` beats the config server because it sets `spring.cloud.config.override-none=true`. Keep the `-D` options for what differs per run:
 
@@ -167,12 +201,15 @@ macOS / Linux / Git Bash: `./run-local-stack.sh <command>`. Windows cmd or Power
 
 | Command | What it does |
 |---|---|
-| `up` (default) | Starts postgres, config-server, WireMock and keymanager and waits until all four are healthy. If `master.zone` is empty (a fresh database), it runs `masterdata-loader` to load the sample test data. Prints the IDE VM options |
-| `down` | Stops and removes the containers. The database and keystore volumes are kept, so the next `up` continues with the same data and keys |
+| `up` (default) | Starts postgres, config-server, WireMock, token-stub, audit-stub, websub-stub and keymanager and waits until all seven are healthy. If `master.zone` is empty (a fresh database), it runs `masterdata-loader` to load the sample test data. Prints the IDE VM options |
+| `up --app` | As `up`, and first builds the image `admin-service:local` from the last `build`'s jar, then also starts admin-service in a container (profile `app`, port 8098) and waits until it is healthy |
+| `app up` / `app down` / `app build` | `app up` is `up --app`; `app down` stops and removes only the app container; `app build` builds the image only |
+| `gateway [app\|port]` | Points the API test rig gateway (the four gateway stubs in `deps/wiremock/mappings/api-test-rig.json`) at the app container (`app`: `admin-service:8098`) or at a host port (default 8086), then reloads WireMock. It rewrites only the four `proxyBaseUrl` values: `gateway 8086` sets them back to the committed value, `http://host.docker.internal:8086`; it does not undo other edits of the file |
+| `down` | Stops and removes the containers, the app container included. The database and keystore volumes are kept, so the next `up` continues with the same data and keys |
 | `wipe` | Removes the containers and both volumes (database and keystore) in one step, then runs `up`. You get a fresh database, new keys and the sample test data loaded again |
 | `status` | Shows container status and health |
-| `logs [svc]` | Follows one container's logs. The default is `keymanager`; others are `postgres`, `config-server`, `wiremock` |
-| `tokens` | Regenerates the WireMock IAM tokens from `tools/jwt/tokens.properties` and reloads WireMock. Needed only after changing `tokens.properties` (see the "Authentication" section) |
+| `logs [svc]` | Follows one container's logs. The default is `keymanager`; others are `postgres`, `config-server`, `wiremock`, `token-stub`, `audit-stub`, `websub-stub`, `admin-service` (app container) |
+| `tokens` | Regenerates the WireMock IAM tokens and token-stub's `users.json`, `clients.json`, `roles.json` from `tools/jwt/tokens.properties`, reloads WireMock and restarts token-stub. Needed only after changing `tokens.properties` (see the "Authentication" section) |
 | `build` | `mvn -pl admin-service -am package -DskipTests -Dgpg.skip=true` |
 | `run [port]` | Runs the built jar against the stack with profiles `default,local`. The default port is 8086. Fails if the config server is not up |
 | `smoke [port]` | Checks the dependencies and the app (default 8086); see the "Verify the stack" section |
@@ -180,7 +217,7 @@ macOS / Linux / Git Bash: `./run-local-stack.sh <command>`. Windows cmd or Power
 
 ## Verify the stack
 
-`./run-local-stack.sh smoke` prints one `[ OK ]` or `[FAIL]` line per check. It exits non-zero if any check fails.
+`./run-local-stack.sh smoke` prints one `[ OK ]` or `[FAIL]` line per check; the `globaladmin` login prints a line only when it fails (`[FAIL] login globaladmin on WireMock`). It exits non-zero if any check fails.
 
 | Check | Expected | What a pass proves |
 |---|---|---|
@@ -188,7 +225,13 @@ macOS / Linux / Git Bash: `./run-local-stack.sh <command>`. Windows cmd or Power
 | wiremock health | 200 | WireMock is up |
 | keymanager health | 200 | Keymanager is up and connected to `mosip_keymgr` |
 | keymanager `KERNEL:SIGN` certificate | 200 | The keys exist |
-| login `globaladmin` on WireMock | token returned | The IAM stubs and the tokens are loaded |
+| token-stub health, `"mode":"signing"` | found | token-stub has the key WireMock's JWKS publishes |
+| rig login `000_pms-111999` through WireMock | token returned | WireMock forwards rig logins to token-stub, which signs them |
+| audit-stub health | 200 | audit-stub is up |
+| audit through WireMock, empty request | `KER-AUD-001` | WireMock forwards audits to audit-stub, which validates them (no row written) |
+| websub-stub health | 200 | websub-stub is up |
+| WebSub hub through WireMock, `hub.mode=register` | 202 | WireMock forwards `/hub` to websub-stub (nothing written) |
+| login `globaladmin` on WireMock (no line when it passes) | token returned | The IAM stubs and the tokens are loaded; the app checks below use this token |
 | app health | 200 | admin-service started with the local config |
 | masterdata languages, with token | 200 | Token validation and the DB work |
 | masterdata languages, no token | 401 | Security is on |
@@ -198,7 +241,7 @@ macOS / Linux / Git Bash: `./run-local-stack.sh <command>`. Windows cmd or Power
 
 Checks you can run by hand:
 
-- `./run-local-stack.sh status`: all four containers `healthy`. `masterdata-loader` is not listed because it runs once and exits.
+- `./run-local-stack.sh status`: all seven containers `healthy`. `masterdata-loader` is not listed because it runs once and exits.
 - App logs: `Started AdminBootApplication`, and no `Could not resolve placeholder` errors.
 - A call with a token: see the "Authentication" section.
 
@@ -210,15 +253,18 @@ PostgreSQL 18 runs in the `postgres` container. Its data is kept in the Docker v
 |---|---|---|---|
 | `mosip_master` | `master` | `masteruser` / `mosip123` | `../../db_scripts/mosip_master`, plus the sample test data from `deps/mosip-data` |
 | `mosip_keymgr` | `keymgr` | `keymgruser` / `mosip123` | `deps/keymanager/db_scripts/mosip_keymgr` |
+| `mosip_pms` | `pms` | `pmsuser` / `mosip123` | `../../db_scripts/mosip_pms` (`deps/pms/init-pms.sql`, called by `init.sql`) for the embedded partner-management module |
+| `mosip_ida` | `ida` | `postgres` only | `deps/stub-db/ida.sql` (minimal; written by websub-stub, read and cleaned up by the PMS API test rig) |
+| `mosip_audit` | `audit` | `postgres` only | `deps/stub-db/audit.sql` (`app_audit_log`; written by audit-stub, read and cleaned up by the API test rigs) |
 
-The admin user for both is `postgres` / `mosip123`. The databases are built once, on the first `up` or after `wipe`; a change to the DB scripts is picked up on the next `wipe`.
+The admin user for all of them is `postgres` / `mosip123`. The databases are built once, on the first `up` or after `wipe`; a change to the DB scripts is picked up on the next `wipe`.
 
 **Connect**
 
 | Setting | Value |
 |---|---|
 | Host / port | `localhost` / `5456` |
-| Database | `mosip_master` or `mosip_keymgr` |
+| Database | `mosip_master`, `mosip_keymgr` or `mosip_pms` |
 | User / password | `postgres` / `mosip123` |
 | JDBC URL | `jdbc:postgresql://localhost:5456/mosip_master` |
 
@@ -240,6 +286,7 @@ There is no Keycloak. WireMock acts as the IAM and hands out ready-made tokens (
 |---|---|
 | `tools/jwt/tokens.properties` | The list of users, clients and their roles. Edit this one |
 | `deps/wiremock/mappings/keycloak-authmanager.json` | The generated tokens that WireMock serves. Committed; never edit by hand |
+| `deps/token-stub/users.json`, `clients.json`, `roles.json` | Users (suffix rules for the rig users), clients, realm roles, issuer and kid for token-stub (API test rig logins). Generated with the tokens; committed; never edit by hand |
 | `keys/jwt-signing-key.pem` | The key that signs the tokens. Created locally; not committed |
 
 **When to recreate the tokens**
@@ -269,7 +316,28 @@ The API test rigs run their test cases against the local stack. Each rig calls W
 rig ──► WireMock :8083 ──► gateway stubs (deps/wiremock/mappings/api-test-rig.json) ──► admin-service :8086
 ```
 
-No rig files need changing: the settings below override the rig's own properties.
+The gateway forwards to the app on the host, port 8086. To test another instance, switch it first (all four gateway stubs, then WireMock is reloaded), and switch it back afterwards:
+
+| Instance under test | Switch | Back |
+|---|---|---|
+| host app on 8086 (IDE or `run`) | none | – |
+| second host instance (`run 8096`) | `./run-local-stack.sh gateway 8096` | `./run-local-stack.sh gateway 8086` |
+| app container (`up --app`, port 8098) | `./run-local-stack.sh gateway app` | `./run-local-stack.sh gateway 8086` |
+
+No rig source files need changing: the settings below override the rig's own properties, and the database password goes into the rig's built config file (see "Database password").
+
+### Database password
+
+The rigs read and clean up test rows in the local PostgreSQL as `postgres`. Put its local password (see "Database") in the rig's config file, not on the command line:
+
+| Rig | File (in the rig folder) | Key |
+|---|---|---|
+| masterdata (`api-test`) | `target/classes/config/masterdata.properties` | `postgres-password` |
+| partner-management (`api-test-pms`) | `target/classes/config/pms.properties` | `postgres-password` |
+
+- Edit the copy under `target/classes`, which the run uses, never `src/main/resources/config/*.properties`: those are committed and stay empty.
+- `mvn package` copies the empty value back: set it again after every rig build.
+- Under Crewline (agents): `crewline creds merge --from <values file> --into <file above>` before the run (values file outside the repository, one line: the key, `=`, the local password), `crewline creds restore --into <file above>` after it.
 
 ### 1. Masterdata rig
 
@@ -284,41 +352,76 @@ Tests the masterdata and admin APIs (`/v1/masterdata/**`, `/v1/admin/**`) in thr
 | Main class | `io.mosip.testrig.apirig.masterdata.testrunner.MosipTestRunner` |
 | Working directory | `api-test` |
 | VM options | `-Dmodules=masterdata -Denv.user=api-internal.local -Denv.endpoint=http://localhost:8083 -Denv.testLevel=smokeAndRegression` |
-| Environment variables | `keycloak-external-url=http://localhost:8083`, `db-server=localhost`, `db-port=5456`, `postgres-password=mosip123`, `mosip_components_base_urls=` (empty), `actuatorMasterDataEndpoint=/v1/admin/actuator/env` |
+| Environment variables | `keycloak-external-url=http://localhost:8083`, `db-server=localhost`, `db-port=5456`, `mosip_components_base_urls=` (empty), `actuatorMasterDataEndpoint=/v1/admin/actuator/env` |
+| Database password | in `target/classes/config/masterdata.properties` (see "Database password") |
 
 **Run from the command line** (bash: macOS, Linux, or Git Bash on Windows), in the `api-test` folder:
 
-1. Build once and save the classpath:
+1. Build once and save the classpath, then set the database password (see "Database password"):
    ```bash
    mvn -q package -DskipTests
    mvn -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
    ```
-2. Run it (the first line picks the classpath separator: `:` on macOS and Linux, `;` on Windows):
+2. Run it. The classpath goes in a Java `@argfile` (`target/cp.args`): it is longer than the Windows command line allows. The first line picks the classpath separator: `:` on macOS and Linux, `;` on Windows.
    ```bash
    SEP=':'; [[ "$OS" == "Windows_NT" ]] && SEP=';'
+   # Java @argfile: -cp, then the quoted classpath; forward slashes (a backslash is an escape character there).
+   printf -- '-cp\n"%s"\n' "$(printf '%s' "target/classes${SEP}$(cat target/cp.txt)" | tr '\\' '/')" > target/cp.args
+   MSYS2_ENV_CONV_EXCL='actuatorMasterDataEndpoint' \
    env 'keycloak-external-url=http://localhost:8083' 'db-server=localhost' 'db-port=5456' \
-       'postgres-password=mosip123' 'mosip_components_base_urls=' \
-       'actuatorMasterDataEndpoint=/v1/admin/actuator/env' \
+       'mosip_components_base_urls=' 'actuatorMasterDataEndpoint=/v1/admin/actuator/env' \
      java -Dmodules=masterdata -Denv.user=api-internal.local -Denv.endpoint=http://localhost:8083 \
-       -Denv.testLevel=smokeAndRegression -cp "target/classes${SEP}$(cat target/cp.txt)" \
+       -Denv.testLevel=smokeAndRegression @target/cp.args \
        io.mosip.testrig.apirig.masterdata.testrunner.MosipTestRunner
    ```
-   A full run takes a few minutes.
+   `MSYS2_ENV_CONV_EXCL` matters only in Git Bash (see "Git Bash on Windows"); elsewhere it is ignored. A full run takes a few minutes.
 
 **Results:** one report per language in `api-test/testng-report/`, named `mosip-api-internal.local-masterdata-<lang>-…-full-report_T-…_P-…_S-…_F-…_I-…_KI-….html`; the counts are in the file name.
 
-**Expected result:** eng F-0; ara and fra F-0 with I-15; S-0 everywhere.
+**Expected result:** 0 failures. Latest run: eng 945/945 passed; ara and fra 930 passed and 15 ignored each (I-15, ignored by the rig's own `MasterDataUtil` design, not by this stack); S-0 everywhere.
 
-#### Expected failures on the first run
+### 2. Partner-management rig (`api-test-pms`)
 
-On a fresh database (after the first `up`, or after `wipe`), the eng report shows **F-2**. These two failures are expected, so treat them as excluded for that run. They come from the rig's test data, not from admin-service, and they happen on any new environment:
+Tests the partner-management APIs (apitest-commons 1.8.0). Same prerequisites as the masterdata rig.
 
-| Test | Error | Why |
-|---|---|---|
-| `Admin_GetMachineHistory_allValid_smoke` | `KER-MSD-032 Machine History not found` | It uses the fixed machine id `10001`. On a new DB the eng run creates machine `10000`; `10001` is created only later, by the ara run |
-| `MasterData_GetUserDetailsByIdAndEffDate_allValid_smoke` | `KER-USR-003 User History not found` | It queries user history at the mapping call's `responsetime`, a few ms before the history row is saved |
+| Field | Value |
+|---|---|
+| Main class | `io.mosip.testrig.apirig.partner.testrunner.MosipTestRunner` |
+| Working directory | `api-test-pms` |
+| VM options | `-Dmodules=partner -Denv.user=api-internal.local -Denv.endpoint=http://localhost:8083 -Denv.testLevel=smokeAndRegression` |
+| Environment variables | `keycloak-external-url=http://localhost:8083`, `db-server=localhost`, `db-port=5456`, `mosip_components_base_urls=` (empty), `audit_url=jdbc:postgresql://localhost:5456/mosip_audit`, `partner_url=jdbc:postgresql://localhost:5456/mosip_ida` |
+| Database password | in `target/classes/config/pms.properties` (see "Database password") |
 
-From the second run on the same database, both pass because history from the previous run exists. Any other failure on the first run, or either of these two on a later run, is a real failure.
+**Run from the command line**, in the `api-test-pms` folder: build once, save the classpath and set the database password as for the masterdata rig, then:
+
+```bash
+SEP=':'; [[ "$OS" == "Windows_NT" ]] && SEP=';'
+# Java @argfile: -cp, then the quoted classpath; forward slashes (a backslash is an escape character there).
+printf -- '-cp\n"%s"\n' "$(printf '%s' "target/classes${SEP}$(cat target/cp.txt)" | tr '\\' '/')" > target/cp.args
+env 'keycloak-external-url=http://localhost:8083' 'db-server=localhost' 'db-port=5456' \
+    'mosip_components_base_urls=' \
+    'audit_url=jdbc:postgresql://localhost:5456/mosip_audit' \
+    'partner_url=jdbc:postgresql://localhost:5456/mosip_ida' \
+  java -Dmodules=partner -Denv.user=api-internal.local -Denv.endpoint=http://localhost:8083 \
+    -Denv.testLevel=smokeAndRegression @target/cp.args \
+    io.mosip.testrig.apirig.partner.testrunner.MosipTestRunner
+```
+
+**Results:** `api-test-pms/testng-report/mosip-api-internal.local-pms-…-full-report_T-…_P-…_S-…_F-…_I-…_KI-….html`.
+
+**Expected result:** 0 failures. Latest run: 1955/1955 passed.
+
+### Git Bash on Windows
+
+| Problem | Fix |
+|---|---|
+| `java` fails with `Argument list too long`, or `-cp` is cut (both rigs: each classpath is about 68,000 characters, the Windows command line takes about 32,000) | Pass the classpath in a Java `@argfile` (`target/cp.args`, as in both commands above): `-cp` on one line, the quoted classpath on the next, forward slashes only |
+| The masterdata rig ends at once with 0 test cases, and its log shows `http://localhost:8083C:/Program Files/Git/v1/admin/actuator/env` | `env` hands `actuatorMasterDataEndpoint=/v1/admin/actuator/env` to `java` as an environment variable, and Git Bash rewrites the path in it into a Windows path when it starts `java` (`MSYS2_ARG_CONV_EXCL` does not stop this). Keep `MSYS2_ENV_CONV_EXCL='actuatorMasterDataEndpoint'` in front of the `env …` command, also when a wrapper starts it |
+| `java` fails with `NoClassDefFoundError` although every jar exists | `env` is between the wrapper and `java` (`crewline run -- env … java …`). Put `env …` in front of the wrapper instead: `env … crewline run … -- java …` |
+
+### If a test fails
+
+Both rigs are expected to pass with 0 failures, also on a freshly wiped database. If `Admin_GetMachineHistory_allValid_smoke` or `MasterData_GetUserDetailsByIdAndEffDate_allValid_smoke` fails on a freshly wiped database, it is a known effective-date timing race (the tests query history at an effective date a few ms around the row's own timestamp): investigate it as a failure; do not seed data or add stubs to hide it. Any other failure is a real failure.
 
 ## Keymanager
 
@@ -348,10 +451,11 @@ More details, and how to move to a new keymanager release: `deps/keymanager/READ
 - Commit `keycloak-authmanager.json` only together with a `tokens.properties` change. Never commit `keys/jwt-signing-key.pem`.
 - After editing a WireMock mapping file, recreate the `wiremock` container or run `curl -X POST http://localhost:8083/__admin/mappings/reset`.
 - Reset the database and the keystore only with `wipe`, which removes both volumes together. Never `docker volume rm` one of them.
-- Pin every image to a version (`postgres:18.6-bookworm`, `kernel-config-server:1.3.1`, `wiremock:3.13.2`, `kernel-keymanager-service:1.4.1`, `masterdata-loader:1.3.1`). Never use `latest` or `develop`.
+- Pin every image to a version (`postgres:18.6-bookworm`, `kernel-config-server:1.3.1`, `wiremock:3.13.2`, `node:22.24.0-alpine3.25`, `kernel-keymanager-service:1.4.1`, `masterdata-loader:1.3.1`). Never use `latest` or `develop`. The app image `admin-service:local` is built locally (`pull_policy: never`); its base image comes from `../admin-service/Dockerfile`.
 - Keep `run-local-stack.sh` and `run-local-stack.bat` in step: same commands, ports and checks.
 - Use port 8096 for a second app instance next to the IDE; the IDE keeps 8086.
-- Never: run the app in Compose, use `{cipher}` values, copy secrets from a real environment, or add the auth adapter to the keymanager container.
+- Run the app in Compose only through the `app` profile (`up --app`, port 8098); keep the default `up` to the seven dependencies.
+- Never: use `{cipher}` values, copy secrets from a real environment, or add the auth adapter to the keymanager container.
 
 ## Troubleshooting
 
@@ -364,7 +468,7 @@ After any fix, run `./run-local-stack.sh smoke` (add the port if the app is not 
 | Symptom | Cause | Steps to fix |
 |---|---|---|
 | `Docker is not running` / `'docker' not found on PATH` | Docker Desktop is stopped, or its CLI is not on `PATH` | 1. Start Docker Desktop and wait until `docker info` answers.<br>2. If `docker` is not found on macOS, add `$HOME/.docker/bin` to `PATH`.<br>3. `./run-local-stack.sh up` |
-| `Bind for 0.0.0.0:<port> failed: port is already allocated` | Another process or stack uses 5456, 51200, 8083 or 8089 | 1. `lsof -nP -iTCP:<port> -sTCP:LISTEN` to see what holds the port.<br>2. If it is a container of another stack: `docker ps --filter publish=<port>`, then `docker stop <name>`. Otherwise stop that process.<br>3. `./run-local-stack.sh up`<br>4. `status`: all four containers `healthy` |
+| `Bind for 0.0.0.0:<port> failed: port is already allocated` | Another process or stack uses 5456, 51200, 8083, 8084, 8085, 8089 or 9191 (8098 with `up --app`) | 1. `lsof -nP -iTCP:<port> -sTCP:LISTEN` to see what holds the port.<br>2. If it is a container of another stack: `docker ps --filter publish=<port>`, then `docker stop <name>`. Otherwise stop that process.<br>3. `./run-local-stack.sh up`<br>4. `status`: all seven containers `healthy` |
 | postgres `exited` on the first `up` or `wipe` | `init.sql` or a `db_scripts` file failed; the init stops at the first error | 1. `./run-local-stack.sh logs postgres` and find `psql:<file>:<line>: ERROR`.<br>2. Fix that file.<br>3. `./run-local-stack.sh wipe`: a failed init leaves a half-built database that a plain `up` does not rebuild.<br>4. `status`: postgres `healthy` |
 | config-server `unhealthy` | Usually a slow start (Docker short of CPU or memory). Rarely, an exception at start | 1. `./run-local-stack.sh logs config-server`.<br>2. Still starting (no exception): run `./run-local-stack.sh up` again.<br>3. An exception: check that `deps/mosip-config` exists and is readable, then `up`.<br>4. `curl -s -o /dev/null -w '%{http_code}' http://localhost:51200/config/admin/default,local` returns `200` |
 | The app does not see a config change | The profile is wrong, or the app was not restarted (the jar not rebuilt) | 1. The change must be in `admin-service/src/main/resources/application-local.properties`, and the app must run with `-Dspring.profiles.active=default,local`.<br>2. Restart admin-service; for the jar, `build` first.<br>3. Check the value the app uses: `curl -s http://localhost:8086/v1/admin/actuator/env/<key>` |
@@ -394,9 +498,13 @@ Every line from `deps/keymanager/bootstrap.sh` starts with `keymanager-bootstrap
 | Symptom | Cause | Steps to fix |
 |---|---|---|
 | App: `Could not resolve placeholder 'x'` | A value the cluster injects is missing | 1. Add `x` to `admin-service/src/main/resources/application-local.properties`.<br>2. Restart admin-service |
+| App: `Partner management settings are missing from admin-default.properties: pms...` | The config server does not serve these keys: it is down, the address is wrong, or the partner-management block was lost in a refresh | 1. `curl -s -o /dev/null -w '%{http_code}' http://localhost:51200/config/admin/default,local` returns `200`; if not, `./run-local-stack.sh up`.<br>2. Check `-Dspring.cloud.config.uri=http://localhost:51200/config`.<br>3. Check the block in `deps/mosip-config/admin-default.properties` (see `deps/mosip-config/README.md`).<br>4. Restart admin-service |
 | App: `Connection refused: localhost:51000` | The config server address is missing, so the default port is used | 1. Add `-Dspring.cloud.config.uri=http://localhost:51200/config` to the VM options.<br>2. Restart admin-service |
 | App: `No servers available for service: localhost` | The `local` profile is not active, so `application-local.properties` (with `spring.cloud.loadbalancer.enabled=false`) is not loaded | 1. Check the VM option `-Dspring.profiles.active=default,local`.<br>2. Restart admin-service |
 | `Port 8086 already in use` | Another instance is running | 1. `lsof -nP -iTCP:8086 -sTCP:LISTEN` to find it.<br>2. Stop it, or run the second instance with `run 8096` and check it with `smoke 8096` |
+| `up --app` / `app build`: `admin-service jar not found` | No jar built yet | 1. `./run-local-stack.sh build`<br>2. `./run-local-stack.sh up --app` |
+| `up --app`: `container admin_local_admin_service is unhealthy` | The app did not start within about 5 minutes | 1. `./run-local-stack.sh logs admin-service` and find `APPLICATION FAILED TO START` or the first `Caused by`.<br>2. `Connection refused` to a dependency: check `status` (all dependencies `healthy`) and the addresses in `deps/docker-compose.yml` (`JAVA_TOOL_OPTIONS`).<br>3. Fix, `build` if the code or `application-local.properties` changed, then `up --app` |
+| The rig gets 502 or connection errors from WireMock for `/v1/...` | The gateway points at an instance that is not running (for example `gateway app` after `app down`) | 1. `grep proxyBaseUrl deps/wiremock/mappings/api-test-rig.json`<br>2. `./run-local-stack.sh gateway 8086` (or `gateway app` with the container up) |
 | `run`: `admin-service jar not found` | The jar is not built | 1. `./run-local-stack.sh build`<br>2. `./run-local-stack.sh run` |
 | `run`: `config server not reachable` | The stack is not up | 1. `./run-local-stack.sh up`<br>2. `./run-local-stack.sh run` |
 | `smoke`: a `[FAIL]` line | The check names the part that failed (see the "Verify the stack" section) | 1. A dependency check (config-server, wiremock, keymanager): follow that container's row above.<br>2. `login globaladmin on WireMock`: WireMock is down or the tokens are missing; run `tokens`.<br>3. App `health` returns `000`: admin-service is not running on that port; start it or pass the port to `smoke`.<br>4. `languages (token)` returns 401: see "API returns 401 with a token".<br>5. Sample test data: see the sample test data row.<br>6. Keymanager proxy: see "Keymanager errors" above |
@@ -407,11 +515,15 @@ Every line from `deps/keymanager/bootstrap.sh` starts with `keymanager-bootstrap
 local-dev-setup/
 ├─ run-local-stack.sh / .bat       stack and app commands (bash / Windows)
 ├─ deps/
-│  ├─ docker-compose.yml           postgres, config-server, wiremock, keymanager, masterdata-loader
-│  ├─ init.sql                     mosip_master + mosip_keymgr
-│  ├─ mosip-config/                verbatim mosip-config copies, served by the config server
+│  ├─ docker-compose.yml           postgres, config-server, wiremock, token-stub, audit-stub, websub-stub, keymanager, masterdata-loader; admin-service (profile app)
+│  ├─ init.sql                     mosip_master + mosip_keymgr + mosip_pms (deps/pms/init-pms.sql) + mosip_ida, mosip_audit (deps/stub-db)
+│  ├─ mosip-config/                mosip-config copies (admin-default also has the PMS settings), served by the config server
 │  ├─ mosip-data/xlsx/             sample test data, loaded by masterdata-loader
-│  ├─ wiremock/mappings/           keycloak-authmanager.json (generated), admin-services.json, api-test-rig.json
+│  ├─ wiremock/mappings/           keycloak-authmanager.json (generated), admin-services.json, pms-services.json, api-test-rig.json
+│  ├─ pms/                         partner-management (PMS module): init-pms.sql
+│  ├─ token-stub/                  rig login token stub (Node): server.js; users.json, clients.json, roles.json (generated)
+│  ├─ audit-stub/, websub-stub/    auditmanager and WebSub hub stubs (Node), using pg-lite/pg.js
+│  ├─ stub-db/                     mosip_ida + mosip_audit (init-stub-dbs.sql, ida.sql, audit.sql)
 │  └─ keymanager/                  bootstrap.sh, keymanager-local.properties, db_scripts/mosip_keymgr (keymanager v1.4.1)
 ├─ keys/
 │  └─ jwt-signing-key.pem          signs the WireMock IAM tokens (created by tokens, gitignored)

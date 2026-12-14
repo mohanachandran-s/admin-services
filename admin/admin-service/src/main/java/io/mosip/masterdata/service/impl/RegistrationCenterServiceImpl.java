@@ -75,8 +75,9 @@ import io.mosip.masterdata.service.LocationService;
 import io.mosip.masterdata.service.RegistrationCenterHistoryService;
 import io.mosip.masterdata.service.RegistrationCenterService;
 import io.mosip.masterdata.validator.FilterColumnValidator;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
+import io.mosip.mergedadmin.common.search.ColumnCodeValue;
 
 /**
  * This service class contains methods that provides registration centers

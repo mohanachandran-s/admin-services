@@ -75,7 +75,7 @@ import io.mosip.masterdata.repository.ZoneUserRepository;
 import io.mosip.masterdata.service.RegistrationCenterService;
 import io.mosip.masterdata.service.UserDetailsHistoryService;
 import io.mosip.masterdata.service.UserDetailsService;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 
 /**
  * @author Sidhant Agarwal

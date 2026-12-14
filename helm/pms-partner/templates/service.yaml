@@ -1,0 +1,26 @@
+{{- /*
+Alias-only chart (ADR-PMS-3): partner management runs inside admin-service. This Service keeps the
+pms-partner.<ns> name and port, and resolves to admin-service via DNS (ExternalName). No pods, no selector.
+*/}}
+{{- if not .Values.alias.externalName }}
+{{- fail "alias.externalName must be set (the admin-service FQDN, e.g. admin-service.admin.svc.cluster.local)" }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels: {{- include "common.labels.standard" . | nindent 4 }}
+    {{- if .Values.commonLabels }}
+    {{- include "common.tplvalues.render" ( dict "value" .Values.commonLabels "context" $ ) | nindent 4 }}
+    {{- end }}
+  name: {{ template "common.names.fullname" . }}
+  annotations:
+    {{- if .Values.commonAnnotations }}
+    {{- include "common.tplvalues.render" ( dict "value" .Values.commonAnnotations "context" $ ) | nindent 4 }}
+    {{- end }}
+spec:
+  type: ExternalName
+  externalName: {{ .Values.alias.externalName }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      protocol: TCP

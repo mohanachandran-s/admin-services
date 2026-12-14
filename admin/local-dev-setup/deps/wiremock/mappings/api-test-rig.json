@@ -9,6 +9,9 @@
       },
       "response": {
         "proxyBaseUrl": "http://host.docker.internal:8086"
+      },
+      "metadata": {
+        "cite": "source: api-test rig env.endpoint=http://localhost:8083 (admin/local-dev-setup/AGENTS.md, API test rig)"
       }
     },
     {
@@ -20,36 +23,37 @@
       },
       "response": {
         "proxyBaseUrl": "http://host.docker.internal:8086"
+      },
+      "metadata": {
+        "cite": "source: api-test rig env.endpoint=http://localhost:8083 (admin/local-dev-setup/AGENTS.md, API test rig)"
       }
     },
     {
-      "name": "keycloak-admin-users-search",
+      "name": "gateway-partnermanager",
+      "priority": 5,
       "request": {
-        "method": "GET",
-        "urlPathPattern": "/auth/admin/realms/mosip/users"
+        "method": "ANY",
+        "urlPathPattern": "/v1/partnermanager/.*"
       },
       "response": {
-        "status": 200,
-        "headers": {
-          "Content-Type": "application/json"
-        },
-        "jsonBody": []
+        "proxyBaseUrl": "http://host.docker.internal:8086"
+      },
+      "metadata": {
+        "cite": "source: api-test rig env.endpoint=http://localhost:8083; the PMS api-test rig (partner module)"
       }
     },
     {
-      "name": "keycloak-admin-users-create",
+      "name": "gateway-policymanager",
+      "priority": 5,
       "request": {
-        "method": "POST",
-        "urlPathPattern": "/auth/admin/realms/mosip/users"
+        "method": "ANY",
+        "urlPathPattern": "/v1/policymanager/.*"
       },
       "response": {
-        "status": 409,
-        "headers": {
-          "Content-Type": "application/json"
-        },
-        "jsonBody": {
-          "errorMessage": "User exists with same username"
-        }
+        "proxyBaseUrl": "http://host.docker.internal:8086"
+      },
+      "metadata": {
+        "cite": "source: api-test rig env.endpoint=http://localhost:8083; the PMS api-test rig (partner module)"
       }
     },
     {
@@ -76,6 +80,9 @@
             }
           ]
         }
+      },
+      "metadata": {
+        "cite": "source: api-test rig masterdata module reads mosip.regproc.packet.classifier.tagging.agegroup.ranges from regproc actuator/env"
       }
     }
   ]

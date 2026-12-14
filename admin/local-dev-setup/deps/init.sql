@@ -1,9 +1,10 @@
 -- admin-services local-dev-setup: databases for the host-run admin-service.
 -- Postgres runs this once, on an empty volume (/docker-entrypoint-initdb.d).
--- Both databases are built from their db_scripts, in deploy.sh order:
+-- Each database is built from its db_scripts, in deploy.sh order:
 -- mosip_master from the repo's own db_scripts (mounted at /db_scripts), so a DDL or seed change
 -- there is picked up on the next wipe; mosip_keymgr from the keymanager copy in
--- keymanager/db_scripts (mounted at /keymanager).
+-- keymanager/db_scripts (mounted at /keymanager); mosip_pms from ../../db_scripts/mosip_pms (pms/init-pms.sql);
+-- then mosip_ida and mosip_audit, the minimal databases the local stubs write (stub-db/init-stub-dbs.sql, mounted at /stub-db).
 
 \set ON_ERROR_STOP on
 
@@ -38,3 +39,12 @@
 \i grants.sql
 \echo '--- mosip_keymgr: key policies'
 \i dml.sql
+
+-- ===================== mosip_pms =====================
+-- partner-management (embedded in admin-service): role pmsuser, tables and seed data from db_scripts/mosip_pms.
+\i /pms-init/init-pms.sql
+
+-- ===================== mosip_ida, mosip_audit =====================
+-- Written by the local stubs: websub-stub (ida.* on a PMS publish) and audit-stub (audit.app_audit_log).
+-- Built last: the postgres healthcheck waits for audit.app_audit_log.
+\i /stub-db/init-stub-dbs.sql

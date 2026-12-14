@@ -6,10 +6,10 @@ until they are merged (#1384):
 | Rig | Module root | Profile |
 |---|---|---|
 | masterdata / admin | `api-test/` | `.crewline/qa/profile.yaml` (default) |
-| PMS (imported under `pms/`) | `pms/api-test/` | `pms/.crewline/qa/profile.yaml` (pass with `--profile`) |
+| PMS (formerly `pms/api-test/`, moved in PMS-INTO-ADMIN) | `api-test-pms/` | `.crewline/qa/pms/profile.yaml` (pass with `--profile`) |
 
 - masterdata: `crewline testcase --module-root api-test --scope changed`
-- PMS: `crewline testcase --module-root pms/api-test --profile pms/.crewline/qa/profile.yaml --scope changed`
+- PMS: `crewline testcase --module-root api-test-pms --profile .crewline/qa/pms/profile.yaml --scope changed`
 
 ## masterdata / admin (`api-test/`)
 
@@ -34,11 +34,11 @@ Commons script classes are not scanned.
 The `Admin_` (44) and `Kernel_` (10) case names are not in `case_name_prefix`; they are recorded as baseline debt
 (KI-ADM-001), not allowed, until the owner decides whether they are valid families.
 
-## PMS (`pms/api-test/`)
+## PMS (`api-test-pms/`)
 
-Context as reviewed in PMS: `pms/.crewline/qa/module-context.md` (onboarded at PMS 12f3b08395). Re-run here at
+Context as reviewed in PMS: `.crewline/qa/pms/module-context.md` (onboarded at PMS 12f3b08395). Re-run here at
 a028f29e (the commit imported under `pms/`) with the unchanged PMS profile: **168 blocking, 441 warning(s)**
 (NAME-002 88, NAME-004 54, NAME-001 26; NAME-003 441 WARN) - different from the 829 / 362 recorded in
-`pms/.crewline/qa/known-issues.md` KI-PMS-001, because the PMS api-test changed after its onboarding (KI-ADM-005).
+`.crewline/qa/pms/known-issues.md` KI-PMS-001, because the PMS api-test changed after its onboarding (KI-ADM-005).
 
 Existing debt in both baselines is recorded, not fixed: later tasks validate only what they change (`--scope changed`).

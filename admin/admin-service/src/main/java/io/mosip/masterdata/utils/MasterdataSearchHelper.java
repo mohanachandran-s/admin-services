@@ -37,7 +37,7 @@ import io.mosip.kernel.core.dataaccess.exception.DataAccessLayerException;
 import io.mosip.kernel.core.util.DateUtils2;
 import io.mosip.kernel.dataaccess.hibernate.constant.HibernateErrorCode;
 import io.mosip.masterdata.constant.MasterdataSearchErrorCode;
-import io.mosip.masterdata.constant.OrderEnum;
+import io.mosip.mergedadmin.common.search.OrderEnum;
 import io.mosip.masterdata.constant.ValidationErrorCode;
 import io.mosip.masterdata.dto.SearchDtoWithoutLangCode;
 import io.mosip.masterdata.dto.request.Pagination;
@@ -50,7 +50,7 @@ import io.mosip.masterdata.entity.Machine;
 import io.mosip.masterdata.entity.Zone;
 import io.mosip.masterdata.exception.MasterDataServiceException;
 import io.mosip.masterdata.exception.RequestException;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import lombok.NonNull;
 
 /**

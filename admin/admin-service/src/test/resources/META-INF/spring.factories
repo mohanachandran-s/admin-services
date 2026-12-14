@@ -1,0 +1,3 @@
+# Gives the PMS-only test contexts (@PmsTestEnvironment) the values Spring Boot reads; does nothing in any other context.
+org.springframework.boot.EnvironmentPostProcessor=\
+io.mosip.pms.test.support.PmsTestEnvironment$PostProcessor

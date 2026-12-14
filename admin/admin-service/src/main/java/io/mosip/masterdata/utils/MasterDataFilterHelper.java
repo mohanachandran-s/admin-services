@@ -20,7 +20,7 @@ import  jakarta.persistence.criteria.Root;
 
 import io.mosip.masterdata.constant.MasterDataConstant;
 import io.mosip.masterdata.dto.response.FilterResult;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;

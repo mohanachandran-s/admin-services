@@ -9,7 +9,8 @@ stack:
   node_projects: []
   ui_test_projects: []
   api_test: true
-  system_test_projects: []
+  system_test_projects:
+  - api-test-pms
 roles:
   development: development/local-context.md
   qa:

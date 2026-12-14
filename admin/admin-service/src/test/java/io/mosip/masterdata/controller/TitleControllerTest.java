@@ -31,8 +31,8 @@ import io.mosip.masterdata.dto.request.SearchDto;
 import io.mosip.masterdata.dto.request.SearchFilter;
 import io.mosip.masterdata.dto.request.SearchSort;
 import io.mosip.masterdata.utils.MasterDataTest;
-import io.mosip.masterdata.validator.FilterColumnEnum;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 
 /**
  * @author GOVINDARAJ VELU

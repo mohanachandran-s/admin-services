@@ -15,9 +15,10 @@ java tools/jwt/GenerateTokens.java --new-key    # rotate the signing key first
 
 | Input / output | Purpose |
 |---|---|
-| `tools/jwt/tokens.properties` | Token list: type, clientId, username, roles. Also issuer, kid and validity (100 years). |
+| `tools/jwt/tokens.properties` | Token list: type, clientId, username, match (`exact` / `runcontext`), roles. Also issuer, kid and validity (100 years). |
 | `keys/jwt-signing-key.pem` | RSA private key (PKCS#8). Created on the first run on each machine. For local use only; gitignored, never committed. |
 | `deps/wiremock/mappings/keycloak-authmanager.json` | Generated WireMock stubs: the JWKS (public key) and the signed tokens. Committed. Do not edit by hand. Hand-written stubs go in other mapping files. |
+| `deps/token-stub/users.json`, `clients.json`, `roles.json` | Generated data for token-stub: issuer, kid, public key; `type=user` entries (`match=exact` by name, `match=runcontext` as suffix rules) and `type=client` entries with roles and pre-signed token; `keycloak.realm.roles`. Committed. Do not edit by hand. |
 
 ## What is committed
 
@@ -41,16 +42,17 @@ On a machine without the key, the first run creates a new key and re-signs every
 | Endpoint | Matched on | Returns |
 |---|---|---|
 | `GET /auth/realms/*/protocol/openid-connect/certs` | | JWKS (public key, `kid` from the properties) |
-| `POST /v1/authmanager/authenticate/clientidsecretkey` | body contains the client id | client token (header, cookie, body) |
-| `POST /auth/realms/*/protocol/openid-connect/token` | body contains the client id | client token (`access_token`) |
-| `POST /auth/realms/*/protocol/openid-connect/token` | HTTP Basic `Authorization` header for the client (Keycloak admin client) | client token (`access_token`) |
+| `POST /v1/authmanager/authenticate/clientidsecretkey` | `clientId` in the body equals the client id | client token (header, cookie, body) |
+| `POST /auth/realms/*/protocol/openid-connect/token` | form `username` is the user (password grant), priority 1 | user token (`access_token`) |
+| `POST /auth/realms/*/protocol/openid-connect/token` | form `client_id` equals the client id, priority 3 | client token (`access_token`) |
+| `POST /auth/realms/*/protocol/openid-connect/token` | HTTP Basic `Authorization` header for the client (Keycloak admin client), priority 4 | client token (`access_token`) |
 | `POST /v1/authmanager/authenticate/internal/useridPwd`, `.../useridPwd` | `request.userName` | user token (header, cookie, body) |
 
-An unknown user or client gets WireMock's 404, so a missing token shows up straight away.
+A user with `match=runcontext` is also matched with the API test rig's per-run prefix (see "API test rig users"). An unknown user on authmanager, or an unknown client, gets WireMock's 404, so a missing token shows up straight away. A password grant for an unknown user with a known `client_id` gets the client's token.
 
 ## Add a role or user
 
-1. Add a `token.<name>.*` block to `tokens.properties`.
+1. Add a `token.<name>.*` block to `tokens.properties` (`type`, `clientId`, `username`, `roles`; for an API test rig user also `match=runcontext`).
 2. Run `./run-local-stack.sh tokens`. It regenerates `keycloak-authmanager.json` and reloads WireMock.
 3. Restart admin-service if the run created a new key.
 4. Commit `tokens.properties` and `keycloak-authmanager.json`.
@@ -91,3 +93,22 @@ The key is local only. Losing or deleting it breaks nothing: the next `tokens` r
 | `masterdata-220005` | user | api-test role `admin` (`<module>-<admin_userName>`) |
 | `globaladmin` | user | api-test role `globalAdmin` (`admin_zone_userName`) |
 | `testrig-client` | client `mosip-testrig-client` | API test rig's Keycloak admin client (user search / create, stubbed in `api-test-rig.json`) |
+| `pms-client` | client `mosip-pms-client` | the partner-management module's self-token; also any password grant on `mosip-pms-client` for a user not listed here |
+| `pms-testrig-client`, `partner-client` | client `mosip_testrig_client` (underscore, not admin's `mosip-testrig-client`), `mosip-partner-client` | the former standalone PMS token stub's other two clients (`clients.json`), kept for parity: roles `PARTNER_ADMIN` / `PARTNER` exactly as there |
+| `keycloak-admin-cli` | client `admin-cli` | the partner-management module's Keycloak admin API client |
+| `resident-client`, `regproc-client` | client `mosip-resident-client`, `mosip-regproc-client` | partner-management API test rig roles `resident` / `regproc` (client_credentials); roles as the former standalone PMS token stub's `clients.json` |
+| `partner-admin`, `ftm-provider` | user | partner-management golden replay (allowed / 403 token) |
+| `rig-pms-<id>` | user `pms-<id>`, `match=runcontext` | partner-management API test rig (`api-test-pms`), one per rig user, roles from the rig's `roles.<id>` |
+
+## API test rig users
+
+The rigs build their login names with a random per-run prefix (`runContext`, apitest-commons `GlobalMethods.getRunContext()`: 3 lowercase hex characters and `_`, new on every run, cannot be pinned):
+
+| Rig | Login | Rig role -> user |
+|---|---|---|
+| masterdata (`api-test`, commons 1.6.0) | authmanager `internal/useridPwd`, `userName` = `<runContext>masterdata-220005` (`MosipTestRunner.java:151`, `KernelAuthentication.getAuthForAdmin`) | `admin` -> `masterdata-220005`; `globalAdmin` -> `globaladmin` (exact) |
+| partner-management (`api-test-pms`, commons 1.8.0) | Keycloak password grant, form `username` = `<runContext>pms-<id>` (`KernelAuthentication.getAuthTokenFromKeyCloakPassword`) | `partneradmin` -> `pms-111777`, `partner` -> `pms-111997`, `partnerauth` -> `pms-111999`, `partnerauthexternal` -> `pms-111666`, `partnerdevice` / `withoutpartner` -> `pms-111998`, `partnerdevicenew` -> `pms-111994`, `partnerftm` -> `pms-111888`, `withoutpolicymanager` -> `pms-111887`, `admin` -> `pms-220005` (client `mosip-admin-client`), `globaladmin` -> `globaladmin` (exact) |
+
+Roles: `roles.<id>` in the rig's module properties (`api-test-pms` `config/pms.properties`), else in apitest-commons `config/Kernel.properties`, plus the realm's default roles.
+
+Logins of `match=runcontext` users are not answered from a pre-signed token: their stubs (`iam-oidc-password-<name>`, `iam-user[-internal]-<name>`) proxy to token-stub (`deps/token-stub`, the former standalone PMS local stack's token stub), which matches the login by suffix and signs a token per login with the same key, issuer and kid, the user's roles from this file, and `preferred_username` = the exact login name, run prefix included (`2e1_pms-111999`), as a real Keycloak. token-stub reads `deps/token-stub/users.json`, `clients.json` and `roles.json`, generated by this tool, so this file stays the only list of users, clients and roles. Without a key that matches the JWKS (fresh clone) token-stub returns the pre-signed token (name without the prefix) and its `/health` shows `"mode":"static"`; run `tokens` once to fix that. Partner users the rig creates at run time (new partner ids) are not listed and get the `mosip-pms-client` token.

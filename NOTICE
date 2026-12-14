@@ -114,3 +114,93 @@ Mozilla Public License Components
 
 Full license texts for all third-party components are available in
 the LICENSES directory of this repository.
+
+================================================================
+Components added with partner management
+================================================================
+
+The partner management (PMS) module brought the components below
+into this repository. Components already listed above are not
+repeated. Where an artifact offers several licenses, MOSIP elects
+the license named in parentheses. CDDL-1.1 is treated as the
+CDDL-1.0 successor; Unicode-3.0 as the Unicode-DFS-2016 successor.
+The Apache-2.0 dependencies of the PMS module are listed
+individually in THIRD-PARTY-NOTICES; NOTICE and attribution files
+supplied by those projects are preserved.
+
+----------------------------------------------------------------
+MIT Licensed Components
+----------------------------------------------------------------
+
+  - com.auth0:java-jwt
+  - com.auth0:jwks-rsa
+  - net.sf.jopt-simple:jopt-simple
+  - org.checkerframework:checker-qual
+  - org.jsoup:jsoup
+  - org.reactivestreams:reactive-streams
+  - org.webjars:webjars-locator-lite
+
+----------------------------------------------------------------
+BSD Licensed Components
+----------------------------------------------------------------
+
+  - com.github.jai-imageio:jai-imageio-core
+  - com.thoughtworks.paranamer:paranamer
+  - org.antlr:antlr4-runtime
+  - org.codehaus.janino:commons-compiler
+  - org.codehaus.janino:janino
+  - org.hdrhistogram:HdrHistogram (elected over CC0-1.0)
+  - org.owasp.encoder:encoder
+
+----------------------------------------------------------------
+Mozilla Public License Components
+----------------------------------------------------------------
+
+  - com.h2database:h2 (elected over EPL-1.0)
+  - org.mozilla:rhino
+  Licensed under the Mozilla Public License 2.0.
+
+----------------------------------------------------------------
+Eclipse Public License Components
+----------------------------------------------------------------
+
+  - org.aspectj:aspectjweaver (single-license EPL artifact in the
+    runtime tree, used by Spring AOP)
+
+----------------------------------------------------------------
+LGPL Licensed Components
+----------------------------------------------------------------
+
+  - ch.qos.logback:logback-classic (LGPL-2.1, elected over EPL-2.0)
+  - ch.qos.logback:logback-core (LGPL-2.1, elected over EPL-2.0)
+  Used in unmodified form and dynamically linked; this project
+  contains no derivative works of them.
+  Source: https://github.com/qos-ch/logback
+
+----------------------------------------------------------------
+GPL-2.0 with Classpath Exception Components
+----------------------------------------------------------------
+
+  - jakarta.transaction:jakarta.transaction-api (elected over EPL-2.0)
+  The Classpath Exception permits linking with independent modules
+  without extending GPL terms to them.
+
+----------------------------------------------------------------
+Common Development and Distribution License (CDDL) Components
+----------------------------------------------------------------
+
+  - com.sun.mail:mailapi (CDDL-1.1, elected over
+    GPL-2.0-with-classpath-exception)
+  - javax.transaction:javax.transaction-api (CDDL-1.1, elected over
+    GPL-2.0-with-classpath-exception)
+
+----------------------------------------------------------------
+Public Domain / CC0 / No License Declared
+----------------------------------------------------------------
+
+  - aopalliance:aopalliance
+  - com.ibm.icu:icu4j (Unicode-3.0; the Unicode notice is kept)
+  - org.json:json (declared "public domain" with a field-of-use
+    clause; see THIRD-PARTY-NOTICES)
+
+----------------------------------------------------------------

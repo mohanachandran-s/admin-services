@@ -1,15 +1,19 @@
 @echo off
 REM run-local-stack.bat - local stack for admin-service on Windows (cmd / PowerShell).
-REM Same commands as run-local-stack.sh: dependencies in Docker (deps\), the app on the host.
+REM Same commands as run-local-stack.sh: dependencies in Docker (deps\), the app on the host
+REM (or, optionally, in a container: compose profile "app", port 8098).
 REM
 REM Usage (from anywhere):
 REM   run-local-stack.bat              same as up
 REM   run-local-stack.bat up           start the Docker dependencies, wait until healthy, load sample test data on a fresh DB
+REM   run-local-stack.bat up --app     up, plus admin-service in a container (image from the last build), port 8098
+REM   run-local-stack.bat app up/down/build  app container: start (= up --app) / stop and remove it / build the image only
+REM   run-local-stack.bat gateway [app/port] point the API test rig gateway at the app container or a host port (default 8086)
 REM   run-local-stack.bat down         stop and remove the containers; the DB and keystore volumes are kept
 REM   run-local-stack.bat wipe         down + delete the DB and keystore volumes, then up (fresh DB, new keys, sample test data)
 REM   run-local-stack.bat status       container status
 REM   run-local-stack.bat logs [svc]   follow logs (default: keymanager)
-REM   run-local-stack.bat tokens       regenerate the WireMock IAM tokens and reload WireMock
+REM   run-local-stack.bat tokens       regenerate the WireMock IAM tokens and token-stub data, reload WireMock, restart token-stub
 REM   run-local-stack.bat build        Maven package admin-service (tests skipped)
 REM   run-local-stack.bat run [port]   run the built jar against the stack (default port 8086; 8096 next to an IDE run)
 REM   run-local-stack.bat smoke [port] check dependencies and the app (default port 8086)
@@ -17,14 +21,21 @@ REM   run-local-stack.bat help
 
 setlocal EnableExtensions EnableDelayedExpansion
 
+REM Script name for messages, taken before the argument loop below shifts %0.
+set "SELF=%~nx0"
 set "SCRIPT_DIR=%~dp0"
 if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 set "COMPOSE_FILE=%SCRIPT_DIR%\deps\docker-compose.yml"
 for %%I in ("%SCRIPT_DIR%\..") do set "MAVEN_PARENT=%%~fI"
+set "APP_IMAGE=admin-service:local"
+set "GATEWAY_FILE=%SCRIPT_DIR%\deps\wiremock\mappings\api-test-rig.json"
 
 set "CONFIG_URI=http://localhost:51200/config"
 set "WIREMOCK_URL=http://localhost:8083"
 set "KEYMANAGER_URL=http://localhost:8089/v1/keymanager"
+set "TOKEN_STUB_URL=http://localhost:8084"
+set "AUDIT_STUB_URL=http://localhost:8085"
+set "WEBSUB_STUB_URL=http://localhost:9191"
 set "SMOKE_USER=globaladmin"
 
 set "CMD=%~1"
@@ -40,6 +51,8 @@ goto :collect_args
 :args_done
 
 if /i "%CMD%"=="up"     goto :cmd_up
+if /i "%CMD%"=="app"    goto :cmd_app
+if /i "%CMD%"=="gateway" goto :cmd_gateway
 if /i "%CMD%"=="down"   goto :cmd_down
 if /i "%CMD%"=="wipe"   goto :cmd_wipe
 if /i "%CMD%"=="status" goto :cmd_status
@@ -57,8 +70,22 @@ exit /b 1
 
 :cmd_up
 call :check_docker || exit /b 1
-echo [INFO] Starting dependencies (postgres, config-server, wiremock, keymanager)...
-docker compose -f "%COMPOSE_FILE%" up -d --wait || exit /b 1
+set "WITH_APP="
+if /i "%ARG%"=="--app" set "WITH_APP=1"
+if not "%ARG%"=="" if not defined WITH_APP (
+  echo [ERROR] unknown option for up: %ARG% ^(only --app^)
+  exit /b 1
+)
+REM token-stub mounts keys\ read-only; create it as the user.
+if not exist "%SCRIPT_DIR%\keys" mkdir "%SCRIPT_DIR%\keys"
+if defined WITH_APP (
+  call :app_build || exit /b 1
+  echo [INFO] Starting dependencies and admin-service ^(profile app^)...
+  docker compose -f "%COMPOSE_FILE%" --profile app up -d --wait || exit /b 1
+) else (
+  echo [INFO] Starting dependencies ^(postgres, config-server, token-stub, audit-stub, websub-stub, wiremock, keymanager^)...
+  docker compose -f "%COMPOSE_FILE%" up -d --wait || exit /b 1
+)
 REM Sample test data (deps\mosip-data) is loaded once, on a fresh database; later changes survive "up".
 set "ZONES="
 for /f %%Z in ('docker compose -f "%COMPOSE_FILE%" exec -T postgres psql -U postgres -d mosip_master -tAc "select count(*) from master.zone"') do set "ZONES=%%Z"
@@ -66,33 +93,83 @@ if "%ZONES%"=="0" (
   echo [INFO] Loading sample test data ^(deps\mosip-data^) into mosip_master...
   docker compose -f "%COMPOSE_FILE%" --profile seed run --rm masterdata-loader || exit /b 1
 )
-docker compose -f "%COMPOSE_FILE%" ps
-echo [INFO] Ready. Start admin-service from the IDE with:
-echo [INFO]   -Dspring.profiles.active=default,local -Dspring.cloud.config.uri=%CONFIG_URI%
+docker compose -f "%COMPOSE_FILE%" --profile app ps
+if defined WITH_APP (
+  echo [INFO] Ready. admin-service runs in Docker on http://localhost:8098 ^(check: %SELF% smoke 8098^).
+  echo [INFO] API test rigs: %SELF% gateway app; afterwards %SELF% gateway 8086
+) else (
+  echo [INFO] Ready. Start admin-service from the IDE with:
+  echo [INFO]   -Dspring.profiles.active=default,local -Dspring.cloud.config.uri=%CONFIG_URI%
+)
+exit /b 0
+
+:cmd_app
+if /i "%ARG%"=="up" (
+  set "ARG=--app"
+  goto :cmd_up
+)
+if /i "%ARG%"=="down" (
+  call :check_docker || exit /b 1
+  docker compose -f "%COMPOSE_FILE%" --profile app rm -s -f admin-service
+  exit /b !ERRORLEVEL!
+)
+if /i "%ARG%"=="build" (
+  call :check_docker || exit /b 1
+  call :app_build
+  exit /b !ERRORLEVEL!
+)
+echo [ERROR] usage: %SELF% app up^|down^|build
+exit /b 1
+
+REM Points the four gateway stubs of the API test rig (deps\wiremock\mappings\api-test-rig.json) at the app container
+REM ("app": http://admin-service:8098, on the compose network) or at a host port (http://host.docker.internal:<port>),
+REM then reloads WireMock. "gateway 8086" writes the committed value back into the four URLs (nothing else is restored).
+:cmd_gateway
+set "GW=%ARG%"
+if "%GW%"=="" set "GW=8086"
+set "GW_URL="
+if /i "%GW%"=="app" (
+  set "GW_URL=http://admin-service:8098"
+) else (
+  echo %GW%| findstr /r /x "[0-9][0-9]*" >nul && set "GW_URL=http://host.docker.internal:%GW%"
+)
+if not defined GW_URL (
+  echo [ERROR] usage: %SELF% gateway [app^|^<host port^>]
+  exit /b 1
+)
+REM Same rewrite as the .sh (sed): every proxyBaseUrl value in the file, exactly 4; line endings and encoding kept.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$f='%GATEWAY_FILE%'; $re='(?<=.proxyBaseUrl.: .)http://[A-Za-z0-9.:-]+(?=.)'; $t=[IO.File]::ReadAllText($f); $n=[regex]::Matches($t,$re).Count; if ($n -ne 4) { Write-Host ('[ERROR] expected 4 gateway stubs in ' + $f + ', found ' + $n); exit 1 }; [IO.File]::WriteAllText($f, [regex]::Replace($t,$re,'%GW_URL%'))" || exit /b 1
+curl -fs -X POST "%WIREMOCK_URL%/__admin/mappings/reset" >nul 2>&1
+if errorlevel 1 (
+  echo [ERROR] WireMock not reachable; run: %SELF% up
+  exit /b 1
+)
+echo [INFO] API test rig gateway ^(4 stubs^) -^> %GW_URL%; WireMock reloaded
 exit /b 0
 
 :cmd_down
 call :check_docker || exit /b 1
-docker compose -f "%COMPOSE_FILE%" down
+docker compose -f "%COMPOSE_FILE%" --profile app down
 exit /b %ERRORLEVEL%
 
 :cmd_wipe
 call :check_docker || exit /b 1
 REM The keystore holds the keys that mosip_keymgr points to; both volumes go in the same step.
 echo [INFO] Removing the containers, the DB volume and the keystore volume...
-docker compose -f "%COMPOSE_FILE%" down -v || exit /b 1
+docker compose -f "%COMPOSE_FILE%" --profile app down -v || exit /b 1
+set "ARG="
 goto :cmd_up
 
 :cmd_status
 call :check_docker || exit /b 1
-docker compose -f "%COMPOSE_FILE%" ps
+docker compose -f "%COMPOSE_FILE%" --profile app ps
 exit /b %ERRORLEVEL%
 
 :cmd_logs
 call :check_docker || exit /b 1
 set "SVC=%REST%"
 if "%SVC%"=="" set "SVC=keymanager"
-docker compose -f "%COMPOSE_FILE%" logs -f %SVC%
+docker compose -f "%COMPOSE_FILE%" --profile app logs -f %SVC%
 exit /b %ERRORLEVEL%
 
 :cmd_tokens
@@ -107,6 +184,9 @@ if not errorlevel 1 (
   curl -fs -X POST "%WIREMOCK_URL%/__admin/mappings/reset" >nul
   echo [INFO] WireMock reloaded the mappings
 )
+REM token-stub reads deps\token-stub\users.json, clients.json, roles.json (and the key) at start.
+docker compose -f "%COMPOSE_FILE%" restart token-stub >nul 2>&1
+if not errorlevel 1 echo [INFO] token-stub restarted
 exit /b 0
 
 :cmd_build
@@ -126,12 +206,12 @@ for %%F in ("%MAVEN_PARENT%\admin-service\target\admin-service-*.jar") do (
   echo %%~nxF | findstr /i /c:"-sources" /c:"-javadoc" /c:".original" >nul || set "JAR=%%~fF"
 )
 if not defined JAR (
-  echo [ERROR] admin-service jar not found; run: %~nx0 build
+  echo [ERROR] admin-service jar not found; run: %SELF% build
   exit /b 1
 )
 curl -fs "%CONFIG_URI%/admin/default,local" >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] config server not reachable; run: %~nx0 up
+  echo [ERROR] config server not reachable; run: %SELF% up
   exit /b 1
 )
 echo [INFO] Running %JAR% on port %PORT% (Ctrl+C to stop)
@@ -152,6 +232,45 @@ call :check "config-server admin/default,local" 200 "%CONFIG_URI%/admin/default,
 call :check "wiremock health" 200 "%WIREMOCK_URL%/__admin/health"
 call :check "keymanager health" 200 "%KEYMANAGER_URL%/actuator/health"
 call :check "keymanager KERNEL:SIGN certificate" 200 "%KEYMANAGER_URL%/getCertificate?applicationId=KERNEL&referenceId=SIGN"
+set "TOKEN_STUB_TEXT="mode":"signing""
+call :check_contains "token-stub health (key matches JWKS)" TOKEN_STUB_TEXT "mode.:.signing" "%TOKEN_STUB_URL%/health" ""
+REM Rig login through WireMock and token-stub (any run prefix; the password is not checked locally).
+set "RIG_TEXT="access_token""
+set "RIG_FOUND="
+for /f %%L in ('curl -s -X POST "%WIREMOCK_URL%/auth/realms/mosip/protocol/openid-connect/token" -d "grant_type=password&client_id=mosip-pms-client&username=000_pms-111999&password=local" ^| findstr /c:"access_token"') do set "RIG_FOUND=1"
+set "PADDED=rig login 000_pms-111999 via token-stub                                               "
+if defined RIG_FOUND (
+  echo   [ OK ] !PADDED:~0,45! !RIG_TEXT!
+) else (
+  echo   [FAIL] !PADDED:~0,45! missing !RIG_TEXT!
+  set "SMOKE_FAILED=1"
+)
+call :check "audit-stub health" 200 "%AUDIT_STUB_URL%/health"
+REM An empty audit request: proves the WireMock route and the stub's validation without writing a row.
+set "AUDIT_TEXT="KER-AUD-001""
+set "AUDIT_FOUND="
+set "AUDIT_BODY=%TEMP%\admin-local-audit.json"
+> "%AUDIT_BODY%" echo {"request":{}}
+for /f %%L in ('curl -s -X POST "%WIREMOCK_URL%/v1/auditmanager/audits" -H "Content-Type: application/json" --data-binary "@%AUDIT_BODY%" ^| findstr /c:"KER-AUD-001"') do set "AUDIT_FOUND=1"
+del /q "%AUDIT_BODY%" >nul 2>&1
+set "PADDED=audit via WireMock (validation)                                                      "
+if defined AUDIT_FOUND (
+  echo   [ OK ] !PADDED:~0,45! !AUDIT_TEXT!
+) else (
+  echo   [FAIL] !PADDED:~0,45! missing !AUDIT_TEXT!
+  set "SMOKE_FAILED=1"
+)
+call :check "websub-stub health" 200 "%WEBSUB_STUB_URL%/health"
+REM hub.mode=register: proves the WireMock route without writing to mosip_ida.
+set "CODE="
+for /f %%C in ('curl -s -o nul -w "%%{http_code}" -X POST "%WIREMOCK_URL%/hub" -d "hub.mode=register&hub.topic=LOCAL_SMOKE_CHECK"') do set "CODE=%%C"
+set "PADDED=websub hub via WireMock (register)                                                   "
+if "!CODE!"=="202" (
+  echo   [ OK ] !PADDED:~0,45! !CODE!
+) else (
+  echo   [FAIL] !PADDED:~0,45! !CODE! ^(expected 202^)
+  set "SMOKE_FAILED=1"
+)
 
 set "TOKEN="
 set "LOGIN_BODY=%TEMP%\admin-local-login.json"
@@ -223,6 +342,26 @@ if defined FOUND (
   set "SMOKE_FAILED=1"
 )
 exit /b 0
+
+REM app_build: image for the "app" profile, from the CI Dockerfile (..\admin-service\Dockerfile) and the jar of the
+REM last "build". The context is only the Dockerfile and that jar (target\ also holds -sources and -javadoc jars,
+REM which the Dockerfile's COPY ./target/admin-service-*.jar would also match); tar is built into Windows 10 and later.
+:app_build
+call :need_cmd tar || exit /b 1
+set "JARNAME="
+for %%F in ("%MAVEN_PARENT%\admin-service\target\admin-service-*.jar") do (
+  echo %%~nxF | findstr /i /c:"-sources" /c:"-javadoc" /c:".original" >nul || set "JARNAME=%%~nxF"
+)
+if not defined JARNAME (
+  echo [ERROR] admin-service jar not found; run: %SELF% build
+  exit /b 1
+)
+set "COMMIT=unknown"
+for /f %%H in ('git -C "%SCRIPT_DIR%" rev-parse HEAD 2^>nul') do set "COMMIT=%%H"
+for /f %%T in ('powershell -NoProfile -Command "(Get-Date).ToUniversalTime().ToString('yyyy-MM-dd-HH-mm-ss')"') do set "BUILD_TIME=%%T"
+echo [INFO] Building image %APP_IMAGE% from target/%JARNAME%
+tar -cf - -C "%MAVEN_PARENT%\admin-service" Dockerfile "target/%JARNAME%" | docker build -t %APP_IMAGE% --build-arg SOURCE=local --build-arg COMMIT_HASH=%COMMIT% --build-arg COMMIT_ID=%COMMIT:~0,10% --build-arg BUILD_TIME=%BUILD_TIME% -
+exit /b %ERRORLEVEL%
 
 REM need_cmd tool: fail if the tool is not on PATH
 :need_cmd

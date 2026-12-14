@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 
 import io.mosip.masterdata.constant.MasterdataSearchErrorCode;
-import io.mosip.masterdata.constant.OrderEnum;
+import io.mosip.mergedadmin.common.search.OrderEnum;
 import io.mosip.masterdata.dto.request.SearchSort;
 import io.mosip.masterdata.dto.response.LocationSearchDto;
 import io.mosip.masterdata.entity.BaseEntity;

@@ -3,33 +3,38 @@
 Evidence: `admin-services` @ 60c9c46bee (issue-1384-consolidate-admin-services), discovered 2026-12-07T13:48:17Z. Every row is **Verified** from the
 file named unless marked Inferred.
 
-This branch holds **two Maven reactors** while PMS is being consolidated into admin-services (#1384):
+Update 2026-12-10 (task PMS-INTO-ADMIN, #1384): PMS is merged into `admin/admin-service`; the repo-root `pms/` tree and its
+own reactor (`pms/partner/**` poms) are removed. Rows below that name `pms/...` are history (ADMIN-ONBOARD @ 60c9c46bee)
+unless repointed. History - at onboarding this branch held **two Maven reactors** (#1384):
 
 | Reactor | Parent | Modules |
 |---|---|---|
 | admin | `admin/pom.xml` | `admin-service` (admin + masterdata merged, AGENTS.md of admin/admin-service), `kernel-syncdata-service`, `hotlist-service` |
-| PMS (imported as-is under `pms/` from partner-management-services `microservice-merge` @ a028f29e) | `pms/partner/pom.xml` | `policy-validator`, `pms-common`, `partner-management-service` |
+| PMS (history, removed: imported as-is under `pms/` from partner-management-services `microservice-merge` @ a028f29e) | `pms/partner/pom.xml` | `policy-validator`, `pms-common`, `partner-management-service` |
 
-`pms/` is not in the admin reactor, the admin CI or the admin Helm charts yet; build and test it with its own parent.
-`pms/.crewline/` is the PMS context from its own onboarding: read it for PMS work; this file wins where they differ.
+Now: one admin reactor. PMS main code `admin/admin-service/src/main/java/io/mosip/pms/**`, tests
+`admin/admin-service/src/test/java/io/mosip/pms/**`. All admin-service tests run in one surefire execution,
+`default-test` (admin/admin-service/pom.xml:808-817), with one `src/test/resources/application.properties`. The PMS context
+from its own onboarding is `.crewline/qa/pms/`; this file wins where they differ.
 
 | Item | Value | Evidence |
 |---|---|---|
 | Remotes | upstream https://github.com/mosip/admin-services.git | `git remote -v` |
 | Branches | onboarded on `issue-1384-consolidate-admin-services` (the consolidation branch) | `git branch` |
-| Java | JDK 21 (21.0.3 per AGENTS.md), Maven 3.9.6 | admin/pom.xml, pms/partner/pom.xml:83, AGENTS.md (Prerequisites) |
-| Framework | admin-service: Spring Boot 4.1.1; hotlist / syncdata: Spring Boot 3.2.3 via `kernel-bom`; PMS: Spring Boot 4.1.2 | AGENTS.md (Key Dependencies), pms/AGENTS.md |
+| Java | JDK 21 (21.0.3 per AGENTS.md), Maven 3.9.6 | admin/pom.xml, AGENTS.md (Prerequisites) |
+| Framework | admin-service (admin + masterdata + PMS): Spring Boot 4.1.2; hotlist / syncdata: Spring Boot 3.2.3 via `kernel-bom` | admin/admin-service/pom.xml:9-10 (`spring-boot-starter-parent` 4.1.2), AGENTS.md (Key Dependencies; still says 4.1.1) |
 | Runtime config | not in this repo: Spring Cloud Config Server over `mosip-config` | AGENTS.md (Configuration), admin/admin-service/AGENTS.md |
+| PMS config | in admin-service's one configuration: no `partner-management-*.properties`, no `pms-module.properties`. PMS reads `pms.<key>` before `<key>`; startup stops when one of 25 prefixed keys is missing | admin/admin-service/AGENTS.md (Configuration), docs/pms/upgrade-pms-into-admin-service.md |
 | Unit-test libraries | junit, junit-vintage-engine, mockito-core, mockito-inline, powermock-module-junit4 (hotlist), spring-boot-starter-test; H2 test DB | poms, AGENTS.md (Tests) |
-| JaCoCo | yes, reports written by `install` | admin/pom.xml:355, admin/admin-service/pom.xml:472, admin/hotlist-service/pom.xml:228, admin/kernel-syncdata-service/pom.xml:321, pms/partner/pom.xml:321 |
+| JaCoCo | yes, reports written by `install` | admin/pom.xml:355, admin/admin-service/pom.xml:630, admin/hotlist-service/pom.xml:228, admin/kernel-syncdata-service/pom.xml:321 (PMS: same admin-service report) |
 | CI workflows (root, admin only) | chart-lint-publish.yml, db-test.yml, push-trigger.yml, use-pr-linker.yml | `.github/workflows/` |
-| CI workflows under `pms/.github/` | push-trigger.yml, db-test.yml, chart-lint-publish.yml, release-changes.yml, tag.yml, use-pr-linker.yml: **do not run** from a subfolder | `pms/.github/workflows/` |
+| PMS in root CI | PMS service built/tested by `build-maven-admin-services` and shipped in the admin-service image; `api-test-pms` built by `build-maven-apitest-pms` / `build-apitest-pms-local` / `build-dockers_apitest_pms`; db-test covers `db_scripts/mosip_pms`. `pms/.github/` is removed | `.github/workflows/push-trigger.yml:197-270`, `.github/workflows/db-test.yml:36-37` |
 | Reusable CI | mosip/kattu (docker-build, db-test, chart-lint-publish, link-pr-to-issue), actions/checkout, actions/setup-java, actions/upload-artifact, 8398a7/action-slack | workflow `uses:` |
-| DB scripts | admin: db_scripts, db_upgrade_scripts, db_release_scripts (39 forward, 0 without a rollback twin); PMS: pms/db_scripts, pms/db_upgrade_scripts | `crewline migration` conventions, pms/.crewline |
-| Deploy | helm: helm/admin-hotlist, helm/admin-service, helm/masterdata, helm/syncdata; PMS: pms/helm/pms-partner, pms/helm/pms-policy; Dockerfiles: 6 (admin) + 3 (PMS) | files |
-| Local run | admin: `admin/local-dev-setup/` (run-local-stack.sh/.bat); PMS: `pms/run-local.sh`/`.bat`, `pms/local-dev-setup/` | admin/local-dev-setup/AGENTS.md, pms/AGENTS.md |
-| Repository guidance | AGENTS.md, admin/admin-service/AGENTS.md, admin/local-dev-setup/AGENTS.md; PMS: pms/AGENTS.md and per-area AGENTS.md in pms/partner/, pms/partner/<module>/, pms/db_scripts/, pms/db_upgrade_scripts/, pms/deploy/, pms/helm/, pms/performance-test/ | files (they win where more specific) |
-| API tests | `api-test/` (masterdata/admin) and `pms/api-test/`: see .crewline/qa/module-context.md | dirs |
+| DB scripts | admin: db_scripts, db_upgrade_scripts, db_release_scripts (39 forward, 0 without a rollback twin); PMS: db_scripts/mosip_pms, db_upgrade_scripts/mosip_pms | `crewline migration` conventions, .crewline/qa/pms |
+| Deploy | helm: helm/admin-hotlist, helm/admin-service, helm/masterdata, helm/syncdata; helm/pms-partner (ExternalName alias only, no pods); deploy/pms (+ deploy/pms/keycloak), deploy/pms-apitestrig; Dockerfiles: admin-service, hotlist, syncdata, api-test, api-test-pms (`pms/helm/pms-policy` and the PMS service Dockerfile removed) | files, helm/pms-partner/values.yaml:3 |
+| Local run | admin: `admin/local-dev-setup/` (run-local-stack.sh/.bat); PMS runs inside admin-service (`pms/run-local.*` and `pms/local-dev-setup/` removed) | admin/local-dev-setup/AGENTS.md |
+| Repository guidance | AGENTS.md, admin/admin-service/AGENTS.md, admin/local-dev-setup/AGENTS.md; PMS: api-test-pms/AGENTS.md, performance-test/pms/AGENTS.md, docs/pms (the pms/** AGENTS.md files are removed) | files (they win where more specific) |
+| API tests | `api-test/` (masterdata/admin) and `api-test-pms/` (PMS): see .crewline/qa/module-context.md | dirs |
 
 ## Services and tests
 
@@ -38,16 +43,16 @@ This branch holds **two Maven reactors** while PMS is being consolidated into ad
 | `admin/admin-service` | 877 main / 120 test | MockMvc 80, @WebMvcTest 0, @SpringBootTest 97 |
 | `admin/hotlist-service` | 40 main / 12 test | MockMvc 2, @WebMvcTest 9, @SpringBootTest 0 |
 | `admin/kernel-syncdata-service` | 293 main / 29 test | MockMvc 9, @WebMvcTest 0, @SpringBootTest 16 |
-| `pms/partner/partner-management-service` | 362 main / 39 test | MockMvc 16, @WebMvcTest 0, @SpringBootTest 27 |
-| `pms/partner/pms-common` | 167 main / 3 test | MockMvc 0, @WebMvcTest 0, @SpringBootTest 0 |
-| `pms/partner/policy-validator` | 7 main / 1 test | MockMvc 0, @WebMvcTest 0, @SpringBootTest 0 |
+| History: `pms/partner/partner-management-service` (now in admin-service) | 362 main / 39 test | MockMvc 16, @WebMvcTest 0, @SpringBootTest 27 |
+| History: `pms/partner/pms-common` (now in admin-service) | 167 main / 3 test | MockMvc 0, @WebMvcTest 0, @SpringBootTest 0 |
+| History: `pms/partner/policy-validator` (now in admin-service) | 7 main / 1 test | MockMvc 0, @WebMvcTest 0, @SpringBootTest 0 |
 
 ## Baseline (Verified 2026-12-07, task ADMIN-ONBOARD, commit 60c9c46bee, JDK 21.0.9, Maven 3.9.12, Windows, throw-away worktree)
 
 | Command | Result |
 |---|---|
 | `mvn -B -f admin/pom.xml install -Dmaven.gitcommitid.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true` | BUILD SUCCESS in 11m23s (deps cached) |
-| `mvn -B -f pms/partner/pom.xml install -Dmaven.gitcommitid.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true` | BUILD SUCCESS in 3m41s |
+| History (reactor removed): `mvn -B -f pms/partner/pom.xml install -Dmaven.gitcommitid.skip=true -Dmaven.javadoc.skip=true -Dgpg.skip=true` | BUILD SUCCESS in 3m41s |
 
 | Module | Unit tests (run / fail / err / skip) | Line | Branch |
 |---|---|---:|---:|
@@ -64,21 +69,21 @@ Environment facts (Verified, in qa/known-issues.md):
 - In a git **worktree**, `git-commit-id-plugin` (admin 3.0.1, PMS 4.9.10) fails with `Missing unknown <sha>`: always pass
   `-Dmaven.gitcommitid.skip=true` there (KI-ADM-003). A plain clone does not need it.
 - `-DskipTests=true` does not skip tests in modules whose surefire config hard-codes `<skipTests>false</skipTests>` (KI-ADM-004).
-- PMS `PolicySchemaValidatorTest` fails when the clone path contains a space (KI-PMS-008 in pms/.crewline). This clone's path has none.
+- PMS `PolicySchemaValidatorTest` fails when the clone path contains a space (KI-PMS-008 in .crewline/qa/pms/known-issues.md). This clone's path has none.
 
 ## Commands
 
-Repository-documented (AGENTS.md, admin/admin-service/AGENTS.md, pms/AGENTS.md; preferred):
+Repository-documented (AGENTS.md, admin/admin-service/AGENTS.md; preferred):
 - admin reactor: `cd admin && mvn clean install -Dmaven.javadoc.skip=true -Dgpg.skip=true`
 - admin-service only: `cd admin/admin-service && mvn test` (one class: `mvn test -Dtest=ApplicantTypeControllerTest`; whole app: `-Dtest=FullApplicationContextTest`)
-- PMS reactor: `cd pms/partner && mvn install -Dmaven.javadoc.skip=true -Dgpg.skip=true`; after changing `pms-common` or `policy-validator`, rebuild the whole PMS reactor before testing dependants.
+- PMS: no own reactor any more (`pms/partner` removed); `cd admin/admin-service && mvn test` runs the admin, masterdata and PMS tests in one execution.
 
 Crewline per-service form (add `-Dmaven.gitcommitid.skip=true` in a worktree):
 - admin build: `mvn -B -f admin/pom.xml -Dmaven.gitcommitid.skip=true -pl <service> -am verify`
 - admin unit tests: `mvn -B -f admin/pom.xml -Dmaven.gitcommitid.skip=true -pl <service> -am test` -> `admin/<service>/target/surefire-reports/TEST-*.xml`
-- PMS build / tests: same with `-f pms/partner/pom.xml` -> `pms/partner/<service>/target/surefire-reports/TEST-*.xml`
+- PMS build / tests: the admin form with `-pl admin-service` (only PMS: add `-Dtest='io/mosip/pms/**/*Test'`) -> `admin/admin-service/target/surefire-reports/TEST-*.xml`
 - Coverage: same with `jacoco:report` -> `<service>/target/site/jacoco/jacoco.xml`, then `crewline diff-coverage`
-- Component tests: admin `admin/admin-service/src/test/java/io/mosip/masterdata/controller/ApplicantTypeControllerTest.java`; PMS see `pms/.crewline/development/local-context.md`
+- Component tests: admin `admin/admin-service/src/test/java/io/mosip/masterdata/controller/ApplicantTypeControllerTest.java`; PMS `admin/admin-service/src/test/java/io/mosip/pms/test/partner/controller/NotificationsControllerTest.java`
 - Evidence: wrap every command in `python -m crewline run --repo <worktree> --out <task>/evidence/<name>.json -- <command>`
 - Coding standards: none found (Crewline will not invent a style guide; debug leftovers in the production diff still block) → `crewline coding-standards`
 
@@ -87,14 +92,12 @@ Crewline per-service form (add `-Dmaven.gitcommitid.skip=true` in a worktree):
 - `admin/admin-service/src/main/java/**`, `admin/admin-service/src/test/java/**`
 - `admin/hotlist-service/src/main/java/**`, `admin/hotlist-service/src/test/java/**`
 - `admin/kernel-syncdata-service/src/main/java/**`, `admin/kernel-syncdata-service/src/test/java/**`
-- `pms/partner/partner-management-service/src/main/java/**`, `pms/partner/partner-management-service/src/test/java/**`
-- `pms/partner/pms-common/src/main/java/**`, `pms/partner/pms-common/src/test/java/**`
-- `pms/partner/policy-validator/src/main/java/**`, `pms/partner/policy-validator/src/test/java/**`
-- API tests: `api-test/src/main/resources/**`, `api-test/testNgXmlFiles/**`, `pms/api-test/src/main/resources/**`, `pms/api-test/testNgXmlFiles/**`
-- DB: `db_upgrade_scripts/**`, `db_release_scripts/**`, `db_scripts/**`, `pms/db_scripts/**`, `pms/db_upgrade_scripts/**` (database-migration tasks only)
-- Sensitive, always `scope_change`: `.github/**`, `pms/.github/**`, `helm/**`, `pms/helm/**`, `deploy/**`, `pms/deploy/**`, `**/application*.properties`, `**/pom.xml` reactor wiring, Dockerfiles
+- PMS (inside the admin-service paths above): `admin/admin-service/src/main/java/io/mosip/pms/**`, `admin/admin-service/src/test/java/io/mosip/pms/**`, `admin/admin-service/src/test/resources/**`
+- API tests: `api-test/src/main/resources/**`, `api-test/testNgXmlFiles/**`, `api-test-pms/src/main/resources/**`, `api-test-pms/testNgXmlFiles/**`
+- DB: `db_upgrade_scripts/**`, `db_release_scripts/**`, `db_scripts/**`, (PMS: `db_scripts/mosip_pms/**`, `db_upgrade_scripts/mosip_pms/**`; database-migration tasks only)
+- Sensitive, always `scope_change`: `.github/**`, `helm/**` (incl. helm/pms-partner), `deploy/**` (incl. deploy/pms, deploy/pms-apitestrig), `**/application*.properties`, `**/pom.xml` reactor wiring, Dockerfiles
 
 ## Open (owner to confirm)
 - Environment that runs a branch build for system tests (Crewline open question Q8).
 - Coverage threshold if the team's standard differs from 80% (several modules are below it; `diff-coverage` judges changed lines only). Sonar exclusions: AGENTS.md (Sonar Coverage).
-- When `pms/` joins the admin reactor (#1384 follow-up), refresh this context with the `module-onboarding` task.
+- PMS joined the admin reactor (#1384, task PMS-INTO-ADMIN): refresh the service counts and baseline with the `module-onboarding` task.

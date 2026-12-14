@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.mosip.admin.dto.RoleExtnDto;
+import io.mosip.mergedadmin.common.role.RoleExtnDto;
 import io.mosip.admin.service.RoleService;
 import io.mosip.kernel.core.http.ResponseWrapper;
 

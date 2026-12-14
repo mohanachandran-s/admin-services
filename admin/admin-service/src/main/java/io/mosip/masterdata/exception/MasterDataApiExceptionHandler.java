@@ -74,8 +74,15 @@ import io.mosip.masterdata.dto.DeviceRegisterResponseDto;
  * admin-service's advice deliberately does not cover. The catch-all below would rewrite
  * their failures into KER-MSD-* ResponseWrapper responses, changing a surface the merge
  * is not supposed to touch.
+ *
+ * The order is one step above the default so that, for a masterdata controller, this advice
+ * comes before the unordered unscoped advices of the merged application. One of them,
+ * PmsMethodNotAllowedAdvice, handles HttpMediaTypeNotSupportedException for the PMS paths;
+ * with equal orders it could be picked first and a masterdata 415 would lose the catch-all
+ * answer below.
  */
 @RestControllerAdvice(basePackages = "io.mosip.masterdata")
+@Order(Ordered.LOWEST_PRECEDENCE - 1)
 public class MasterDataApiExceptionHandler {
 
 	@Autowired

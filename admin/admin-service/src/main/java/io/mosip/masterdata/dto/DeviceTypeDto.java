@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 
 import io.mosip.masterdata.validator.CharacterValidator;
 import io.mosip.masterdata.validator.FilterType;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.StringFormatter;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;

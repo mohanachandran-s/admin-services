@@ -39,7 +39,7 @@ import io.mosip.masterdata.repository.RegWorkingNonWorkingRepo;
 import io.mosip.masterdata.repository.RegistrationCenterRepository;
 import io.mosip.masterdata.repository.RegistrationCenterTypeRepository;
 import io.mosip.masterdata.repository.UserDetailsRepository;
-import io.mosip.masterdata.validator.FilterTypeEnum;
+import io.mosip.mergedadmin.common.search.FilterTypeEnum;
 import io.mosip.masterdata.validator.FilterTypeValidator;
 
 /**

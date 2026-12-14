@@ -90,82 +90,6 @@
           "junit-vintage-engine",
           "mockito-core"
         ]
-      },
-      {
-        "path": "pms/partner/pom.xml",
-        "kind": "service",
-        "artifact": "pms-parent",
-        "modules": [
-          "policy-validator",
-          "pms-common",
-          "partner-management-service"
-        ],
-        "java_version": "21",
-        "java_version_ref": "pms/partner/pom.xml:83",
-        "jacoco": true,
-        "jacoco_managed_only": false,
-        "jacoco_ref": "pms/partner/pom.xml:321",
-        "surefire_argline": [
-          "${argLine}"
-        ],
-        "surefire_argline_keeps_agent": true,
-        "test_libs": [
-          "junit",
-          "junit-vintage-engine",
-          "mockito-core"
-        ]
-      },
-      {
-        "path": "pms/partner/partner-management-service/pom.xml",
-        "kind": "service",
-        "artifact": "partner-management-service",
-        "modules": [],
-        "java_version": null,
-        "java_version_ref": "pms/partner/partner-management-service/pom.xml",
-        "jacoco": true,
-        "jacoco_managed_only": false,
-        "jacoco_ref": "pms/partner/partner-management-service/pom.xml:244",
-        "surefire_argline": [
-          "${argLine}"
-        ],
-        "surefire_argline_keeps_agent": true,
-        "test_libs": [
-          "spring-boot-starter-test"
-        ]
-      },
-      {
-        "path": "pms/partner/pms-common/pom.xml",
-        "kind": "service",
-        "artifact": "pms-common",
-        "modules": [],
-        "java_version": null,
-        "java_version_ref": "pms/partner/pms-common/pom.xml",
-        "jacoco": true,
-        "jacoco_managed_only": false,
-        "jacoco_ref": "pms/partner/pms-common/pom.xml:51",
-        "surefire_argline": [
-          "${argLine}"
-        ],
-        "surefire_argline_keeps_agent": true,
-        "test_libs": [
-          "spring-boot-starter-test"
-        ]
-      },
-      {
-        "path": "pms/partner/policy-validator/pom.xml",
-        "kind": "service",
-        "artifact": "policy-validator",
-        "modules": [],
-        "java_version": null,
-        "java_version_ref": "pms/partner/policy-validator/pom.xml",
-        "jacoco": true,
-        "jacoco_managed_only": false,
-        "jacoco_ref": "pms/partner/policy-validator/pom.xml:56",
-        "surefire_argline": [
-          "${argLine}"
-        ],
-        "surefire_argline_keeps_agent": true,
-        "test_libs": []
       }
     ],
     "parent": "admin/pom.xml"
@@ -191,23 +115,6 @@
       "springboottest": 16,
       "mockmvc": 9,
       "component_test_example": "admin/kernel-syncdata-service/src/test/java/io/mosip/kernel/syncdata/test/controller/IntegratedControllerTest.java"
-    },
-    "pms/partner/partner-management-service": {
-      "test_files": 39,
-      "main_files": 362,
-      "springboottest": 27,
-      "mockmvc": 16,
-      "component_test_example": "pms/partner/partner-management-service/src/test/java/io/mosip/pms/test/partner/controller/NotificationsControllerTest.java"
-    },
-    "pms/partner/pms-common": {
-      "test_files": 3,
-      "main_files": 167,
-      "component_test_example": ""
-    },
-    "pms/partner/policy-validator": {
-      "test_files": 1,
-      "main_files": 7,
-      "component_test_example": ""
     }
   },
   "ui_test_projects": [],
@@ -248,15 +155,15 @@
       "helm/admin-hotlist",
       "helm/admin-service",
       "helm/masterdata",
-      "helm/syncdata"
+      "helm/syncdata",
+      "helm/pms-partner"
     ],
     "dockerfiles": [
       "admin/admin-service/Dockerfile",
       "admin/hotlist-service/Dockerfile",
       "admin/kernel-syncdata-service/Dockerfile",
       "api-test/Dockerfile",
-      "pms/api-test/Dockerfile",
-      "pms/partner/partner-management-service/Dockerfile"
+      "api-test-pms/Dockerfile"
     ]
   },
   "guidance": [

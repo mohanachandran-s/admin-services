@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.mosip.kernel.core.http.RequestWrapper;
 import io.mosip.kernel.core.http.ResponseFilter;
 import io.mosip.kernel.core.http.ResponseWrapper;
-import io.mosip.masterdata.constant.OrderEnum;
+import io.mosip.mergedadmin.common.search.OrderEnum;
 import io.mosip.masterdata.dto.IdSchemaPublishDto;
 import io.mosip.masterdata.dto.IdentitySchemaDto;
 import io.mosip.masterdata.dto.getresponse.IdSchemaResponseDto;

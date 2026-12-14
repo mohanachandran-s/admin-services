@@ -11,7 +11,7 @@ import io.mosip.masterdata.dto.request.FilterValueDto;
 import io.mosip.masterdata.TestBootApplication;
 import io.mosip.masterdata.utils.MasterDataTest;
 import io.mosip.masterdata.utils.AuditUtil;
-import io.mosip.masterdata.validator.FilterColumnEnum;
+import io.mosip.mergedadmin.common.search.FilterColumnEnum;
 import org.junit.Before;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
