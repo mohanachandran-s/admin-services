@@ -14,6 +14,7 @@ function deleting_admin() {
       if [ $yn = "Y" ]
         then
 	  kubectl delete -n $NS -f admin-proxy.yaml
+          # admin-hotlist is alias-only (ExternalName Service to admin-service); delete it before admin-service
           helm -n $NS delete admin-hotlist
           helm -n $NS delete admin-service
           helm -n $KNS delete otpmanager

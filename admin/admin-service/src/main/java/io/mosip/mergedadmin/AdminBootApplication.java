@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import io.mosip.hotlist.config.HotlistModuleImportConfig;
 import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
 import io.mosip.pms.config.PmsModuleImportConfig;
 
@@ -24,8 +25,9 @@ import io.mosip.pms.config.PmsModuleImportConfig;
  * Datasource auto-configuration is switched off so that no auto-configured
  * {@code DataSource} can capture generic {@code spring.datasource.*} keys. Each database
  * gets an explicitly wired configuration instead: {@code mosip_master} via
- * {@link io.mosip.masterdata.config.MasterDataSourceConfig}, and {@code mosip_hotlist} via its
- * own configuration once hotlist is folded in.
+ * {@link io.mosip.masterdata.config.MasterDataSourceConfig}, {@code mosip_pms} via PMS's
+ * {@code PartnerManagerDataSourceConfig} and {@code mosip_hotlist} via hotlist's
+ * {@code HotlistDataSourceConfig}.
  * </p>
  *
  * <p>
@@ -50,7 +52,9 @@ import io.mosip.pms.config.PmsModuleImportConfig;
  * <p>
  * Partner management (PMS) is imported, never scanned: {@code io.mosip.pms} is absent from the
  * component scan and {@link PmsModuleImportConfig} brings in the PMS module, gated by its own
- * {@code @ConditionalOnProperty} ({@value PmsModuleImportConfig#ENABLED_PROPERTY}).
+ * {@code @ConditionalOnProperty} ({@value PmsModuleImportConfig#ENABLED_PROPERTY}). Hotlist is imported the same
+ * way: {@code io.mosip.hotlist} is absent from the component scan and {@link HotlistModuleImportConfig} brings in
+ * the module, gated by {@value HotlistModuleImportConfig#ENABLED_PROPERTY}.
  * </p>
  */
 @SpringBootApplication(exclude = { DataSourceAutoConfiguration.class,
@@ -75,7 +79,7 @@ import io.mosip.pms.config.PmsModuleImportConfig;
 		// DataMapperImpl would be a second, unconfigured candidate for the same type.
 		excludeFilters = { @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
 				classes = { DataMapperImpl.class }) })
-@Import(PmsModuleImportConfig.class)
+@Import({ PmsModuleImportConfig.class, HotlistModuleImportConfig.class })
 public class AdminBootApplication {
 
 	public static void main(String[] args) {

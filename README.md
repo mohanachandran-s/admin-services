@@ -14,6 +14,7 @@ The **Admin module** provides a secure and configurable system for:
 - RID recovery.
 - Resuming paused registrations.
 - Partner management (PMS): partners, devices, OAuth/OIDC clients, MISP licences and policies.
+- Hotlisting IDs (documents, VIDs, machines, partners and others): block, unblock and status.
 
 It exposes a set of APIs that enable administrators to manage operational data efficiently. A reference front-end implementation is available in the **[Admin UI repository](https://github.com/mosip/admin-ui/)**.
 
@@ -22,12 +23,12 @@ For a complete functional overview and capabilities, refer to the **[official do
 
 The Admin module contains the following services:
 
-1. **[Admin Service](admin/admin-service)** - One application with three modules:
+1. **[Admin Service](admin/admin-service)** - One application with four modules:
    - admin: core administrative functionality, under `/v1/admin`;
    - masterdata: master data management, under `/v1/masterdata` (see [README-masterdata.md](admin/admin-service/README-masterdata.md));
-   - partner management (PMS, formerly `partner-management-service`): under `/v1/partnermanager` and `/v1/policymanager`, with its own database `mosip_pms`.
+   - partner management (PMS, formerly `partner-management-service`): under `/v1/partnermanager` and `/v1/policymanager`, with its own database `mosip_pms`;
+   - hotlist (formerly `hotlist-service`): under `/v1/hotlist`, with its own database `mosip_hotlist`.
 2. **[Sync Data Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/kernel-syncdata-service)** - Data synchronization
-3. **[Hotlist Service](https://github.com/mosip/admin-services/tree/release-1.3.x/admin/hotlist-service)** - Hotlist management
 
 ## Database
 
@@ -54,7 +55,7 @@ Before you begin, ensure you have the following installed:
 
 ### Runtime Dependencies
 
-- `kernel-auth-adapter` is packaged in the admin-service jar. Sync Data Service and Hotlist Service load `kernel-auth-adapter.jar` at runtime (their Dockerfiles download it) — [Download](https://oss.sonatype.org/#nexus-search;gav~~kernel-auth-adapter~1.3.0-SNAPSHOT~~)
+- `kernel-auth-adapter` is packaged in the admin-service jar. Sync Data Service loads `kernel-auth-adapter.jar` at runtime (its Dockerfile downloads it) — [Download](https://oss.sonatype.org/#nexus-search;gav~~kernel-auth-adapter~1.3.0-SNAPSHOT~~)
 
 ### Configuration
 
@@ -63,6 +64,7 @@ Please refer to the required released tagged version for configuration.
 [Configuration-Admin](https://github.com/mosip/mosip-config/blob/master/admin-default.properties) and
 [Configuration-Application](https://github.com/mosip/mosip-config/blob/master/application-default.properties) are defined here. You need to run the config-server along with the files mentioned above.
 - Admin Service has one configuration for all its modules (the config server's `application`, `kernel` and `admin` files). The partner management settings are in `admin-default.properties`; `partner-management-default.properties` is not read. A setting whose partner management value must differ from admin's is named `pms.<key>`: partner management reads `pms.<key>` first, then `<key>`; admin and masterdata read only `<key>`. Admin Service does not start when a required `pms.` setting is missing. See the [upgrade guide](docs/pms/upgrade-pms-into-admin-service.md) and [docs/pms/configuration.md](docs/pms/configuration.md).
+- The hotlist settings are in `admin-default.properties` too, under their own names (`mosip.hotlist.*`, `mosip.role.admin.hotlist.*`); `hotlist-default.properties` is not read. Admin Service does not start when a required hotlist setting is missing and the hotlist module is on (`mosip.admin.module.hotlist.enabled`, default `true`). See the [hotlist upgrade guide](docs/hotlist/upgrade-hotlist-into-admin-service.md).
 - For generating clients, refer to MOSIP’s documentation here: [Client Generation Guide](https://docs.mosip.io/1.2.0/interoperability/integrations/mosip-crvs/approach/technical-details#id-1.-create-client-id-role-for-the-crvs)
 - To authenticate a client, use the Auth Manager API as described here: [Auth API Documentation](https://docs.mosip.io/1.2.0/interoperability/integrations/mosip-crvs/approach/technical-details#id-2.-fetch-access-token-to-call-the-apis)
 
@@ -141,11 +143,11 @@ Pull the pre-built images of a release from Docker Hub:
 ```text
 docker pull mosipid/admin-service:<version>
 docker pull mosipid/kernel-syncdata-service:<version>
-docker pull mosipid/hotlist-service:<version>
 ```
 
-From this version on, `admin-service` contains masterdata and partner management. The `kernel-masterdata-service` and
-`partner-management-service` images are no longer built; an older tag of them belongs to an older release.
+From this version on, `admin-service` contains masterdata, partner management and hotlist. The
+`kernel-masterdata-service`, `partner-management-service` and `hotlist-service` images are no longer built; an older
+tag of them belongs to an older release.
 
 #### Option 2: Build Docker Images Locally
 
@@ -196,6 +198,11 @@ Helm charts are in [`helm/`](helm), installers in [`deploy/`](deploy). Partner m
 `http://pms-policy.pms` working for callers in the cluster, and its VirtualService keeps the gateway routes. Upgrading an
 existing installation: [`docs/pms/upgrade-pms-into-admin-service.md`](docs/pms/upgrade-pms-into-admin-service.md).
 
+Hotlist is served by `admin-service` too. The `admin-hotlist` chart in namespace `admin` deploys no pod: its
+ExternalName Service `admin-hotlist` keeps `http://admin-hotlist.admin` working for callers in the cluster, and its
+VirtualService keeps the `/v1/hotlist` gateway route. Upgrading an existing installation:
+[`docs/hotlist/upgrade-hotlist-into-admin-service.md`](docs/hotlist/upgrade-hotlist-into-admin-service.md).
+
 ## Usage
 
 ### Admin UI
@@ -216,7 +223,7 @@ To learn more about admin services from a functional perspective and use case sc
 
 ## Testing
 
-Automated functional tests (API test rigs): [api-test](api-test) for admin and masterdata, [api-test-pms](api-test-pms)
+Automated functional tests (API test rigs): [api-test](api-test) for admin, masterdata and hotlist, [api-test-pms](api-test-pms)
 for partner management. Both run against the local stack in [`admin/local-dev-setup`](admin/local-dev-setup/README.md)
 or a MOSIP environment.
 

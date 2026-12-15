@@ -1,0 +1,18 @@
+StatusUnblocked:
+   Hotlist_Status_PartnerId_Unblocked_smoke:
+      endPoint: /v1/hotlist/status/{idType}/{id}
+      uniqueIdentifier: TC_Hotlist_Status_03
+      description: Retrieve the hotlist status of the partner id unblocked by TC_Hotlist_Unblock_01
+      role: hotlist
+      restMethod: get
+      additionalDependencies: TC_Hotlist_Unblock_01
+      inputTemplate: hotlist/Status/status
+      outputTemplate: hotlist/Status/statusResult
+      input: '{
+   "idType": "PARTNER_ID",
+   "id": "hotlist-apitest-partner"
+}'
+      output: '{
+   "idType": "PARTNER_ID",
+   "status": "UNBLOCKED"
+}'

@@ -1,4 +1,4 @@
-# Dependencies for admin-service (masterdata and partner-management modules included). The app itself runs on
+# Dependencies for admin-service (masterdata, partner-management and hotlist modules included). The app itself runs on
 # the host (IDE or jar) on port 8086 with
 # -Dspring.profiles.active=default,local -Dspring.cloud.config.uri=http://localhost:51200/config
 # or, optionally, in a container: profile "app" (service admin-service, host port 8098; run-local-stack up --app).
@@ -17,6 +17,7 @@ services:
       - POSTGRES_PASSWORD=mosip123
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # mosip_master and mosip_hotlist (the embedded hotlist module; built by init.sql from /db_scripts/mosip_hotlist)
       - ../../../db_scripts:/db_scripts:ro
       # mosip_pms for the embedded partner-management module (./pms/init-pms.sql, called by init.sql)
       - ../../../db_scripts/mosip_pms:/pms_db_scripts/mosip_pms:ro

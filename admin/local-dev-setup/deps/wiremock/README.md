@@ -3,7 +3,7 @@
 WireMock (`wiremock/wiremock:3.13.2`, host port 8083) has two jobs:
 
 - **Mock services for admin-service.** admin-service's `application-local.properties` (in `admin-service/src/main/resources`) points the IAM (Keycloak / authmanager), auditmanager, WebSub hub, regproc, packet receiver, idrepo and digitalcard URLs at `http://localhost:8083`. Keymanager is not mocked; it runs for real.
-- **Gateway for the API test rig.** The rig's environment endpoint is `http://localhost:8083`. WireMock answers its login and setup calls and forwards its masterdata, admin, partnermanager and policymanager API calls to admin-service on the host (or, after `gateway app`, to the app container).
+- **Gateway for the API test rig.** The rig's environment endpoint is `http://localhost:8083`. WireMock answers its login and setup calls and forwards its masterdata, admin, hotlist, partnermanager and policymanager API calls to admin-service on the host (or, after `gateway app`, to the app container).
 
 At start, WireMock reads every file in `mappings/` (mounted read-only) and merges all stubs into **one list**.
 
@@ -76,7 +76,7 @@ JWKS shape (values shortened):
 | Stub | Request | Response |
 |---|---|---|
 | `gateway-masterdata` | anything under `/v1/masterdata/` | Proxied to admin-service: `http://host.docker.internal:8086` |
-| `gateway-admin` | anything under `/v1/admin/` | Proxied to admin-service: `http://host.docker.internal:8086` |
+| `gateway-admin` | anything under `/v1/admin/` or `/v1/hotlist/` (`urlPathPattern` `/v1/(admin\|hotlist)/.*`) | Proxied to admin-service: `http://host.docker.internal:8086` (the hotlist module is in admin-service; no stub of its own) |
 | `gateway-partnermanager`, `gateway-policymanager` | anything under `/v1/partnermanager/`, `/v1/policymanager/` | Proxied to admin-service (partner-management module): `http://host.docker.internal:8086` |
 
 All four `gateway-*` stubs are switched together by `run-local-stack gateway` (see "Changing the admin-service port for the API test rig").
@@ -120,8 +120,8 @@ Then check the instance (`./run-local-stack.sh smoke 8096`, or `smoke 8098` for 
 
 The gateway stubs exist only because the rig's per-service base URLs (`mosip_components_base_urls`) work only for `https://` endpoints in `apitest-commons` 1.3.3. Once a released `apitest-commons` also handles `http://`:
 
-1. Delete `gateway-masterdata` and `gateway-admin` from `mappings/api-test-rig.json`. Keep the other rig stubs (regproc `actuator/env`; the Keycloak admin stubs are generated).
-2. Run the rig with `mosip_components_base_urls=masterdata=localhost:8086;admin=localhost:8086` and `moduleNamePattern=(masterdata|admin)` (unless the release already knows `admin`), and update the rig settings in the main `README.md`.
+1. Delete `gateway-masterdata` and `gateway-admin` (which also carries `/v1/hotlist`) from `mappings/api-test-rig.json`. Keep the other rig stubs (regproc `actuator/env`; the Keycloak admin stubs are generated).
+2. Run the rig with `mosip_components_base_urls=masterdata=localhost:8086;admin=localhost:8086` and `moduleNamePattern=(masterdata|admin)` (unless the release already knows `admin`), plus the same for the hotlist cases, and update the rig settings in the main `README.md`.
 3. Remove the "Changing the admin-service port" section above; the port then comes from `mosip_components_base_urls`.
 
 ## Adding or changing a stub

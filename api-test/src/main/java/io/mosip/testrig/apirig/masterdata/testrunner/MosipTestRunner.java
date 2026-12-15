@@ -151,6 +151,7 @@ public class MosipTestRunner {
 		BaseTestCase.currentModule = BaseTestCase.runContext + GlobalConstants.MASTERDATA;
 		MasterDataUtil.dbCleanUp();
 		AdminTestUtil.initiateMasterDataTest();
+		BaseTestCase.copymoduleSpecificAndConfigFile(GlobalConstants.HOTLIST);
 	}
 	
 	

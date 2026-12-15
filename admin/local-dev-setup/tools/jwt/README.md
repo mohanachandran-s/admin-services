@@ -99,6 +99,8 @@ The key is local only. Losing or deleting it breaks nothing: the next `tokens` r
 | `resident-client`, `regproc-client` | client `mosip-resident-client`, `mosip-regproc-client` | partner-management API test rig roles `resident` / `regproc` (client_credentials); roles as the former standalone PMS token stub's `clients.json` |
 | `partner-admin`, `ftm-provider` | user | partner-management golden replay (allowed / 403 token) |
 | `rig-pms-<id>` | user `pms-<id>`, `match=runcontext` | partner-management API test rig (`api-test-pms`), one per rig user, roles from the rig's `roles.<id>` |
+| `hotlist-client` | client `mosip-hotlist-client` | the hotlist module (`/v1/hotlist`): role `HOTLIST_ADMIN`, aud/azp `mosip-hotlist-client`, the one value of `mosip.hotlist.auth.allowed-audiences` in `deps/mosip-config/admin-default.properties`. Masterdata rig role `hotlist` (client credentials; the stubs match the client id only) |
+| `hotlist-norole` | user `111998` (exact name), client `mosip-pms-client` | masterdata rig role `policytest` (`policytest_userName`), used only by the hotlist cases `TC_Hotlist_NoRole_01..04`. apitest-commons 1.6.0 `getAuthForPolicytest` logs in with the PMS client id, so a real cluster gives this user a `mosip-pms-client` token; the stub matches that. `mosip-pms-client` is not in `mosip.hotlist.auth.allowed-audiences`, so the audience guard answers `KER-ATH-401` with HTTP 401 before any role check (no `HOTLIST_ADMIN` either). Not the partner-management rig's run-prefixed `pms-111998` |
 
 ## API test rig users
 
@@ -106,7 +108,7 @@ The rigs build their login names with a random per-run prefix (`runContext`, api
 
 | Rig | Login | Rig role -> user |
 |---|---|---|
-| masterdata (`api-test`, commons 1.6.0) | authmanager `internal/useridPwd`, `userName` = `<runContext>masterdata-220005` (`MosipTestRunner.java:151`, `KernelAuthentication.getAuthForAdmin`) | `admin` -> `masterdata-220005`; `globalAdmin` -> `globaladmin` (exact) |
+| masterdata (`api-test`, commons 1.6.0) | authmanager `internal/useridPwd`, `userName` = `<runContext>masterdata-220005` (`MosipTestRunner.java:151`, `KernelAuthentication.getAuthForAdmin`) | `admin` -> `masterdata-220005`; `globalAdmin` -> `globaladmin` (exact); `hotlist` -> client `mosip-hotlist-client` (client credentials); `policytest` -> `111998` (exact, authmanager `internal/useridPwd`) |
 | partner-management (`api-test-pms`, commons 1.8.0) | Keycloak password grant, form `username` = `<runContext>pms-<id>` (`KernelAuthentication.getAuthTokenFromKeyCloakPassword`) | `partneradmin` -> `pms-111777`, `partner` -> `pms-111997`, `partnerauth` -> `pms-111999`, `partnerauthexternal` -> `pms-111666`, `partnerdevice` / `withoutpartner` -> `pms-111998`, `partnerdevicenew` -> `pms-111994`, `partnerftm` -> `pms-111888`, `withoutpolicymanager` -> `pms-111887`, `admin` -> `pms-220005` (client `mosip-admin-client`), `globaladmin` -> `globaladmin` (exact) |
 
 Roles: `roles.<id>` in the rig's module properties (`api-test-pms` `config/pms.properties`), else in apitest-commons `config/Kernel.properties`, plus the realm's default roles.

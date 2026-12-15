@@ -1,0 +1,41 @@
+HotlistNoRoleBlockUnblock:
+   Hotlist_Block_PmsToken_Unauthorized_neg:
+      endPoint: /v1/hotlist/block
+      uniqueIdentifier: TC_Hotlist_NoRole_03
+      description: A token of the PMS client (mosip-pms-client, rig role policytest, apitest-commons getAuthForPolicytest), without HOTLIST_ADMIN, on a hotlist block is refused by the audience guard with KER-ATH-401 (HTTP 401), as mosip-pms-client is not in mosip.hotlist.auth.allowed-audiences
+      role: policytest
+      restMethod: post
+      inputTemplate: hotlist/Block/block
+      outputTemplate: hotlist/error
+      input: '{
+   "id": "hotlist-apitest-partner-norole",
+   "idType": "PARTNER_ID",
+   "requesttime": "$TIMESTAMP$"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "KER-ATH-401"
+    }
+  ]
+}'
+   Hotlist_Unblock_PmsToken_Unauthorized_neg:
+      endPoint: /v1/hotlist/unblock
+      uniqueIdentifier: TC_Hotlist_NoRole_04
+      description: A token of the PMS client (mosip-pms-client, rig role policytest, apitest-commons getAuthForPolicytest), without HOTLIST_ADMIN, on a hotlist unblock is refused by the audience guard with KER-ATH-401 (HTTP 401), as mosip-pms-client is not in mosip.hotlist.auth.allowed-audiences
+      role: policytest
+      restMethod: post
+      inputTemplate: hotlist/Unblock/unblock
+      outputTemplate: hotlist/error
+      input: '{
+   "id": "hotlist-apitest-partner-norole",
+   "idType": "PARTNER_ID",
+   "requesttime": "$TIMESTAMP$"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "KER-ATH-401"
+    }
+  ]
+}'

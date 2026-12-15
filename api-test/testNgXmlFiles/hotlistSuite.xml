@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+
+<suite name="Hotlist API Test">
+	<!-- The hotlist module of admin-service (/v1/hotlist), role "hotlist" (client mosip-hotlist-client).
+		Order matters: block, status (BLOCKED), unblock, status (UNBLOCKED); then a PMS-client token without HOTLIST_ADMIN
+		(role "policytest": client mosip-pms-client, rig user 111998; KER-ATH-401, then the HTTP status 401 alone in NoRole_02)
+		and an admin token (role "admin") on a hotlist status GET (401); last the same PMS-client token on block and unblock
+		(KER-ATH-401). The invalid-input cases (missing id ADM-HTL-001, past expiryTimestamp ADM-HTL-002) are in Block.yml and
+		Unblock.yml, and the blank-id status case TC_Hotlist_Status_04 (ADM-HTL-002) in StatusBlocked.yml; they change no data. -->
+	<listeners>
+		<listener class-name="io.mosip.testrig.apirig.report.EmailableReport"/>
+	</listeners>
+
+	<test name="HotlistBlock">
+		<parameter name="ymlFile"
+			value="hotlist/Block/Block.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.SimplePost" />
+		</classes>
+	</test>
+	<test name="HotlistStatusBlocked">
+		<parameter name="ymlFile"
+			value="hotlist/Status/StatusBlocked.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.GetWithParam" />
+		</classes>
+	</test>
+	<test name="HotlistUnblock">
+		<parameter name="ymlFile"
+			value="hotlist/Unblock/Unblock.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.SimplePost" />
+		</classes>
+	</test>
+	<test name="HotlistStatusUnblocked">
+		<parameter name="ymlFile"
+			value="hotlist/Status/StatusUnblocked.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.GetWithParam" />
+		</classes>
+	</test>
+	<test name="HotlistNoRole">
+		<parameter name="ymlFile"
+			value="hotlist/HotlistNoRole/HotlistNoRole.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.GetWithParam" />
+		</classes>
+	</test>
+	<test name="HotlistNoRoleStatus">
+		<parameter name="ymlFile"
+			value="hotlist/HotlistNoRoleStatus/HotlistNoRoleStatus.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.GetWithParam" />
+		</classes>
+	</test>
+	<test name="AdminTokenOnHotlist">
+		<parameter name="ymlFile"
+			value="hotlist/AdminTokenOnHotlist/AdminTokenOnHotlist.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.GetWithParam" />
+		</classes>
+	</test>
+	<test name="HotlistNoRoleBlockUnblock">
+		<parameter name="ymlFile"
+			value="hotlist/HotlistNoRoleBlockUnblock/HotlistNoRoleBlockUnblock.yml" />
+		<classes>
+			<class name="io.mosip.testrig.apirig.masterdata.testscripts.SimplePost" />
+		</classes>
+	</test>
+</suite>

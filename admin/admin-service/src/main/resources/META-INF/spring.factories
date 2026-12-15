@@ -1,7 +1,12 @@
 # PmsConfigEnvironmentPostProcessor stops the start when a required "pms." setting is missing (PMS module on).
 # PmsSecurityEnvironmentPostProcessor runs after it (DESIGN security_advice): it gives the auth adapter the admin + PMS
 # audience, allowed URLs and no-auth paths, and CSRF on the PMS paths only. Rollback: remove its entry.
+# HotlistConfigEnvironmentPostProcessor stops the start when a required hotlist setting is missing (hotlist module on).
+# HotlistSecurityEnvironmentPostProcessor runs after the PMS one (HOTLIST DESIGN 4a.2): it adds the hotlist audience and
+# no-auth paths and switches the hotlist audience rule on. Rollback: remove its entry.
 # Boot 4 key: org.springframework.boot.EnvironmentPostProcessor (spring-boot-4.1.2.jar META-INF/spring.factories).
 org.springframework.boot.EnvironmentPostProcessor=\
 io.mosip.pms.config.PmsConfigEnvironmentPostProcessor,\
-io.mosip.pms.config.PmsSecurityEnvironmentPostProcessor
+io.mosip.pms.config.PmsSecurityEnvironmentPostProcessor,\
+io.mosip.hotlist.config.HotlistConfigEnvironmentPostProcessor,\
+io.mosip.hotlist.config.HotlistSecurityEnvironmentPostProcessor

@@ -11,10 +11,10 @@ Run, debug and test admin-service on your own machine, without a MOSIP cluster.
 
 | | Details |
 |---|---|
-| **Real services** | PostgreSQL (`mosip_master`, `mosip_keymgr`, `mosip_pms`), config server, keymanager |
+| **Real services** | PostgreSQL (`mosip_master`, `mosip_keymgr`, `mosip_pms`, `mosip_hotlist`), config server, keymanager |
 | **Mocked services** | WireMock stands in for the IAM (Keycloak / authmanager) and the other MOSIP services admin-service calls; three small Node stubs behind it (token-stub, audit-stub, websub-stub, ported from the former standalone PMS local stack) sign the API test rig logins and write audit and IDA rows |
 | **Ready-to-use data** | A fresh database built from the repo's `db_scripts`, filled with sample test data; tokens for test users and clients already generated |
-| **Built-in checks** | `smoke` checks the whole stack; the masterdata (`api-test`) and partner-management (`api-test-pms`) API test rigs run against it through WireMock |
+| **Built-in checks** | `smoke` checks the whole stack; the masterdata (`api-test`, with the hotlist cases) and partner-management (`api-test-pms`) API test rigs run against it through WireMock |
 
 ## Where to start
 
@@ -56,7 +56,7 @@ admin-service runs on your machine. Everything it calls runs in Docker.
 |---|---|---|---|
 | admin-service | 8086 | real | runs on the host (IDE or jar) |
 | admin-service (optional) | 8098 | real | container `admin_local_admin_service`, compose profile `app` only (`up --app`); see "Running admin-service in a container" |
-| PostgreSQL | 5456 | real | `postgres` / `mosip123`; `masteruser`, `keymgruser`, `pmsuser` / `mosip123`; also `mosip_ida`, `mosip_audit` for the stubs |
+| PostgreSQL | 5456 | real | `postgres` / `mosip123`; `masteruser`, `keymgruser`, `pmsuser`, `hotlistuser` / `mosip123`; also `mosip_ida`, `mosip_audit` for the stubs |
 | Config server | 51200 | real | native mode over `deps/mosip-config` and `deps/keymanager/keymanager-local.properties` (port 51000 inside the container) |
 | WireMock | 8083 | mock | IAM, authmanager userdetails, regproc, idrepo, digitalcard, PMS services; forwards rig logins to token-stub, `POST /v1/auditmanager/audits` to audit-stub, `/hub` to websub-stub |
 | Keymanager | 8089 | real | no token check; keys created on first start |
@@ -185,6 +185,8 @@ admin-service gets the shared configuration from the config server, which serves
 | `<key>` only | `<key>` | `-D<key>=<value>` |
 | also as `pms.<key>` | `pms.<key>` (a plain `<key>` changes only admin) | `-Dpms.<key>=<value>` |
 
+**Hotlist** has no configuration of its own either: its settings are the hotlist block at the end of `deps/mosip-config/admin-default.properties`, under their own names (`mosip.hotlist.*`, `mosip.role.admin.hotlist.*`), with no prefix. Change one locally in `application-local.properties` under the same name. `-Dmosip.admin.module.hotlist.enabled=false` runs admin-service without hotlist.
+
 `application-local.properties` beats the config server because it sets `spring.cloud.config.override-none=true`. Keep the `-D` options for what differs per run:
 
 | `-D` option | Purpose |
@@ -254,6 +256,7 @@ PostgreSQL 18 runs in the `postgres` container. Its data is kept in the Docker v
 | `mosip_master` | `master` | `masteruser` / `mosip123` | `../../db_scripts/mosip_master`, plus the sample test data from `deps/mosip-data` |
 | `mosip_keymgr` | `keymgr` | `keymgruser` / `mosip123` | `deps/keymanager/db_scripts/mosip_keymgr` |
 | `mosip_pms` | `pms` | `pmsuser` / `mosip123` | `../../db_scripts/mosip_pms` (`deps/pms/init-pms.sql`, called by `init.sql`) for the embedded partner-management module |
+| `mosip_hotlist` | `hotlist` | `hotlistuser` / `mosip123` | `../../db_scripts/mosip_hotlist` (in `init.sql`; no seed data) for the embedded hotlist module |
 | `mosip_ida` | `ida` | `postgres` only | `deps/stub-db/ida.sql` (minimal; written by websub-stub, read and cleaned up by the PMS API test rig) |
 | `mosip_audit` | `audit` | `postgres` only | `deps/stub-db/audit.sql` (`app_audit_log`; written by audit-stub, read and cleaned up by the API test rigs) |
 
@@ -264,7 +267,7 @@ The admin user for all of them is `postgres` / `mosip123`. The databases are bui
 | Setting | Value |
 |---|---|
 | Host / port | `localhost` / `5456` |
-| Database | `mosip_master`, `mosip_keymgr` or `mosip_pms` |
+| Database | `mosip_master`, `mosip_keymgr`, `mosip_pms` or `mosip_hotlist` |
 | User / password | `postgres` / `mosip123` |
 | JDBC URL | `jdbc:postgresql://localhost:5456/mosip_master` |
 
@@ -341,7 +344,7 @@ The rigs read and clean up test rows in the local PostgreSQL as `postgres`. Put 
 
 ### 1. Masterdata rig
 
-Tests the masterdata and admin APIs (`/v1/masterdata/**`, `/v1/admin/**`) in three languages (eng, ara, fra).
+Tests the masterdata and admin APIs (`/v1/masterdata/**`, `/v1/admin/**`) in three languages (eng, ara, fra), and the hotlist APIs (`/v1/hotlist/**`): `testNgXmlFiles/hotlistSuite.xml` is a suite file of `masterdataMasterTestSuite.xml`, and `MosipTestRunner` copies the `hotlist` test resources. The hotlist cases log in as rig role `hotlist` (client `mosip-hotlist-client`, role `HOTLIST_ADMIN`), and the cases `TC_Hotlist_NoRole_01..04` as rig role `policytest` (user `111998`, client `mosip-pms-client` as apitest-commons logs it in, no `HOTLIST_ADMIN`; expected `KER-ATH-401`, HTTP 401, from the audience guard). WireMock's `gateway-admin` stub forwards `/v1/hotlist/**` too. See `tools/jwt/README.md`.
 
 **Before you run it:** `./run-local-stack.sh up`, start admin-service on 8086, then `./run-local-stack.sh smoke` (every line `[ OK ]`).
 
@@ -499,6 +502,7 @@ Every line from `deps/keymanager/bootstrap.sh` starts with `keymanager-bootstrap
 |---|---|---|
 | App: `Could not resolve placeholder 'x'` | A value the cluster injects is missing | 1. Add `x` to `admin-service/src/main/resources/application-local.properties`.<br>2. Restart admin-service |
 | App: `Partner management settings are missing from admin-default.properties: pms...` | The config server does not serve these keys: it is down, the address is wrong, or the partner-management block was lost in a refresh | 1. `curl -s -o /dev/null -w '%{http_code}' http://localhost:51200/config/admin/default,local` returns `200`; if not, `./run-local-stack.sh up`.<br>2. Check `-Dspring.cloud.config.uri=http://localhost:51200/config`.<br>3. Check the block in `deps/mosip-config/admin-default.properties` (see `deps/mosip-config/README.md`).<br>4. Restart admin-service |
+| App: `Hotlist settings are missing from admin-default.properties: ...` | The same causes, for the hotlist block | Steps 1, 2 and 4 of the row above; 3. check the hotlist block in `deps/mosip-config/admin-default.properties` (see `deps/mosip-config/README.md`, "The hotlist block"). Or run without hotlist: `-Dmosip.admin.module.hotlist.enabled=false` |
 | App: `Connection refused: localhost:51000` | The config server address is missing, so the default port is used | 1. Add `-Dspring.cloud.config.uri=http://localhost:51200/config` to the VM options.<br>2. Restart admin-service |
 | App: `No servers available for service: localhost` | The `local` profile is not active, so `application-local.properties` (with `spring.cloud.loadbalancer.enabled=false`) is not loaded | 1. Check the VM option `-Dspring.profiles.active=default,local`.<br>2. Restart admin-service |
 | `Port 8086 already in use` | Another instance is running | 1. `lsof -nP -iTCP:8086 -sTCP:LISTEN` to find it.<br>2. Stop it, or run the second instance with `run 8096` and check it with `smoke 8096` |
@@ -516,7 +520,7 @@ local-dev-setup/
 ├─ run-local-stack.sh / .bat       stack and app commands (bash / Windows)
 ├─ deps/
 │  ├─ docker-compose.yml           postgres, config-server, wiremock, token-stub, audit-stub, websub-stub, keymanager, masterdata-loader; admin-service (profile app)
-│  ├─ init.sql                     mosip_master + mosip_keymgr + mosip_pms (deps/pms/init-pms.sql) + mosip_ida, mosip_audit (deps/stub-db)
+│  ├─ init.sql                     mosip_master + mosip_keymgr + mosip_pms (deps/pms/init-pms.sql) + mosip_hotlist + mosip_ida, mosip_audit (deps/stub-db)
 │  ├─ mosip-config/                mosip-config copies (admin-default also has the PMS settings), served by the config server
 │  ├─ mosip-data/xlsx/             sample test data, loaded by masterdata-loader
 │  ├─ wiremock/mappings/           keycloak-authmanager.json (generated), admin-services.json, pms-services.json, api-test-rig.json

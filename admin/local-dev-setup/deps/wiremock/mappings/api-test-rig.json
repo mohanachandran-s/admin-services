@@ -19,7 +19,7 @@
       "priority": 5,
       "request": {
         "method": "ANY",
-        "urlPathPattern": "/v1/admin/.*"
+        "urlPathPattern": "/v1/(admin|hotlist)/.*"
       },
       "response": {
         "proxyBaseUrl": "http://host.docker.internal:8086"

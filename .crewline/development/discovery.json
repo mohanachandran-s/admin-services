@@ -14,8 +14,7 @@
         "artifact": "admin-parent",
         "modules": [
           "admin-service",
-          "kernel-syncdata-service",
-          "hotlist-service"
+          "kernel-syncdata-service"
         ],
         "java_version": "21",
         "java_version_ref": "admin/pom.xml",
@@ -49,29 +48,6 @@
         ]
       },
       {
-        "path": "admin/hotlist-service/pom.xml",
-        "kind": "service",
-        "artifact": "hotlist-service",
-        "modules": [],
-        "java_version": "21",
-        "java_version_ref": "admin/hotlist-service/pom.xml:14",
-        "jacoco": true,
-        "jacoco_managed_only": false,
-        "jacoco_ref": "admin/hotlist-service/pom.xml:228",
-        "surefire_argline": [
-          "${argLine}"
-        ],
-        "surefire_argline_keeps_agent": true,
-        "test_libs": [
-          "junit",
-          "junit-vintage-engine",
-          "mockito-core",
-          "mockito-inline",
-          "powermock-module-junit4",
-          "spring-boot-starter-test"
-        ]
-      },
-      {
         "path": "admin/kernel-syncdata-service/pom.xml",
         "kind": "service",
         "artifact": "kernel-syncdata-service",
@@ -101,13 +77,6 @@
       "mockmvc": 80,
       "springboottest": 97,
       "component_test_example": "admin/admin-service/src/test/java/io/mosip/masterdata/controller/ApplicantTypeControllerTest.java"
-    },
-    "admin/hotlist-service": {
-      "test_files": 12,
-      "main_files": 40,
-      "webmvctest": 9,
-      "mockmvc": 2,
-      "component_test_example": ""
     },
     "admin/kernel-syncdata-service": {
       "test_files": 29,
@@ -160,7 +129,6 @@
     ],
     "dockerfiles": [
       "admin/admin-service/Dockerfile",
-      "admin/hotlist-service/Dockerfile",
       "admin/kernel-syncdata-service/Dockerfile",
       "api-test/Dockerfile",
       "api-test-pms/Dockerfile"

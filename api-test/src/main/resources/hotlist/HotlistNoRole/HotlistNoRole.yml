@@ -1,0 +1,20 @@
+HotlistNoRole:
+   Hotlist_Status_PmsToken_Unauthorized_neg:
+      endPoint: /v1/hotlist/status/{idType}/{id}
+      uniqueIdentifier: TC_Hotlist_NoRole_01
+      description: A token of the PMS client (mosip-pms-client, rig role policytest, apitest-commons getAuthForPolicytest), without HOTLIST_ADMIN, on a hotlist status GET is refused by the audience guard with KER-ATH-401 (HTTP 401), as mosip-pms-client is not in mosip.hotlist.auth.allowed-audiences
+      role: policytest
+      restMethod: get
+      inputTemplate: hotlist/Status/status
+      outputTemplate: hotlist/error
+      input: '{
+   "idType": "PARTNER_ID",
+   "id": "hotlist-apitest-partner"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "KER-ATH-401"
+    }
+  ]
+}'

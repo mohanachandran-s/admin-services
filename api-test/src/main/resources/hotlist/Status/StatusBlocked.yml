@@ -1,0 +1,56 @@
+StatusBlocked:
+   Hotlist_Status_PartnerId_Blocked_smoke:
+      endPoint: /v1/hotlist/status/{idType}/{id}
+      uniqueIdentifier: TC_Hotlist_Status_01
+      description: Retrieve the hotlist status of the partner id blocked by TC_Hotlist_Block_01
+      role: hotlist
+      restMethod: get
+      additionalDependencies: TC_Hotlist_Block_01
+      inputTemplate: hotlist/Status/status
+      outputTemplate: hotlist/Status/statusResult
+      input: '{
+   "idType": "PARTNER_ID",
+   "id": "hotlist-apitest-partner"
+}'
+      output: '{
+   "idType": "PARTNER_ID",
+   "status": "BLOCKED"
+}'
+   Hotlist_Status_invalid_idType_neg:
+      endPoint: /v1/hotlist/status/{idType}/{id}
+      uniqueIdentifier: TC_Hotlist_Status_02
+      description: Retrieve the hotlist status with an id type not in mosip.hotlist.allowedIdTypes
+      role: hotlist
+      restMethod: get
+      inputTemplate: hotlist/Status/status
+      outputTemplate: hotlist/error
+      input: '{
+   "idType": "NOT_AN_ID_TYPE",
+   "id": "hotlist-apitest-partner"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "ADM-HTL-003"
+    }
+  ]
+}'
+   Hotlist_Status_blank_id_neg:
+      endPoint: /v1/hotlist/status/{idType}/{id}
+      uniqueIdentifier: TC_Hotlist_Status_04
+      description: Retrieve the hotlist status with a blank id is refused with ADM-HTL-002 (Invalid Input Parameter - id)
+      role: hotlist
+      restMethod: get
+      inputTemplate: hotlist/Status/status
+      outputTemplate: hotlist/error
+      input: '{
+   "idType": "PARTNER_ID",
+   "id": " "
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "ADM-HTL-002"
+    }
+  ]
+}'

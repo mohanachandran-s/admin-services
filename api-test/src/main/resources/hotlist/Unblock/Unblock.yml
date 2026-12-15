@@ -1,0 +1,58 @@
+Unblock:
+   Hotlist_Unblock_PartnerId_allValid_smoke:
+      endPoint: /v1/hotlist/unblock
+      uniqueIdentifier: TC_Hotlist_Unblock_01
+      description: Unblock the partner id blocked by TC_Hotlist_Block_01
+      role: hotlist
+      restMethod: post
+      additionalDependencies: TC_Hotlist_Block_01
+      inputTemplate: hotlist/Unblock/unblock
+      outputTemplate: hotlist/Unblock/unblockResult
+      input: '{
+   "id": "hotlist-apitest-partner",
+   "idType": "PARTNER_ID",
+   "requesttime": "$TIMESTAMP$"
+}'
+      output: '{
+   "status": "UNBLOCKED"
+}'
+   Hotlist_Unblock_invalid_idType_neg:
+      endPoint: /v1/hotlist/unblock
+      uniqueIdentifier: TC_Hotlist_Unblock_02
+      description: Unblock an id whose id type is not in mosip.hotlist.allowedIdTypes
+      role: hotlist
+      restMethod: post
+      inputTemplate: hotlist/Unblock/unblock
+      outputTemplate: hotlist/error
+      input: '{
+   "id": "hotlist-apitest-partner",
+   "idType": "NOT_AN_ID_TYPE",
+   "requesttime": "$TIMESTAMP$"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "ADM-HTL-003"
+    }
+  ]
+}'
+   Hotlist_Unblock_missing_id_neg:
+      endPoint: /v1/hotlist/unblock
+      uniqueIdentifier: TC_Hotlist_Unblock_03
+      description: Unblock without request.id is refused with ADM-HTL-001 (Missing Input Parameter - id)
+      role: hotlist
+      restMethod: post
+      inputTemplate: hotlist/Unblock/unblock
+      outputTemplate: hotlist/error
+      input: '{
+   "id": "$REMOVE$",
+   "idType": "PARTNER_ID",
+   "requesttime": "$TIMESTAMP$"
+}'
+      output: '{
+   "errors": [
+    {
+      "errorCode": "ADM-HTL-001"
+    }
+  ]
+}'

@@ -10,8 +10,10 @@ fi
 NS=admin
 KNS=kernel
 CHART_VERSION=0.0.1-develop
-# admin-service chart carries partner management (PMS-INTO-ADMIN): versioned separately from masterdata/syncdata/hotlist
+# admin-service chart carries partner management (PMS-INTO-ADMIN) and hotlist (HOTLIST-INTO-ADMIN): versioned separately from masterdata/syncdata
 ADMIN_SERVICE_CHART_VERSION=0.0.2-develop
+# admin-hotlist is an alias chart since HOTLIST-INTO-ADMIN (no pod): versioned separately as well
+HOTLIST_CHART_VERSION=0.0.2-develop
 COPY_UTIL=../copy_cm_func.sh
 
 echo Create $NS namespace
@@ -45,11 +47,15 @@ function installing_admin() {
   echo Installing Admin-Proxy into Masterdata and Keymanager.
   kubectl -n $NS apply -f admin-proxy.yaml
 
-  echo Installing admin hotlist service.
-  helm -n $NS install admin-hotlist mosip/admin-hotlist --version $CHART_VERSION
-
   echo Installing admin service. Will wait till service gets installed.
   helm -n $NS install admin-service mosip/admin-service --set istio.corsPolicy.allowOrigins\[0\].prefix=https://$ADMIN_HOST --wait --version $ADMIN_SERVICE_CHART_VERSION
+
+  # admin-hotlist is alias-only (HOTLIST-INTO-ADMIN): an ExternalName Service admin-hotlist to
+  # admin-service.$NS.svc.cluster.local plus the /v1/hotlist VirtualService, no pod. Installed after admin-service.
+  echo Installing admin hotlist alias.
+  helm -n $NS install admin-hotlist mosip/admin-hotlist \
+  --set alias.externalName=admin-service.$NS.svc.cluster.local \
+  --version $HOTLIST_CHART_VERSION
 
   kubectl -n $NS  get deploy -o name |  xargs -n1 -t  kubectl -n $NS rollout status
 

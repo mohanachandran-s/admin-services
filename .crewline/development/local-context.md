@@ -9,7 +9,7 @@ unless repointed. History - at onboarding this branch held **two Maven reactors*
 
 | Reactor | Parent | Modules |
 |---|---|---|
-| admin | `admin/pom.xml` | `admin-service` (admin + masterdata merged, AGENTS.md of admin/admin-service), `kernel-syncdata-service`, `hotlist-service` |
+| admin | `admin/pom.xml` | `admin-service` (admin + masterdata merged, AGENTS.md of admin/admin-service), `kernel-syncdata-service` (hotlist is an admin-service module since HOTLIST-INTO-ADMIN) |
 | PMS (history, removed: imported as-is under `pms/` from partner-management-services `microservice-merge` @ a028f29e) | `pms/partner/pom.xml` | `policy-validator`, `pms-common`, `partner-management-service` |
 
 Now: one admin reactor. PMS main code `admin/admin-service/src/main/java/io/mosip/pms/**`, tests
@@ -17,31 +17,40 @@ Now: one admin reactor. PMS main code `admin/admin-service/src/main/java/io/mosi
 `default-test` (admin/admin-service/pom.xml:808-817), with one `src/test/resources/application.properties`. The PMS context
 from its own onboarding is `.crewline/qa/pms/`; this file wins where they differ.
 
+Update 2026-12-15 (task HOTLIST-INTO-ADMIN, #1384): `hotlist-service` is merged into `admin/admin-service` as its fourth
+module (`/v1/hotlist`, package `io.mosip.hotlist`, own datasource `mosip_hotlist`, switch
+`mosip.admin.module.hotlist.enabled`, default `true`). `admin/hotlist-service` is removed from the reactor; rows below
+that name it are history (ADMIN-ONBOARD @ 60c9c46bee). Hotlist main code `admin/admin-service/src/main/java/io/mosip/hotlist/**`,
+tests `admin/admin-service/src/test/java/io/mosip/hotlist/**` and `io/mosip/mergedtest/hotlist/**`, in the same surefire
+execution (JUnit 5; PowerMock no longer used). Its settings are in `admin-default.properties` (23 required keys,
+`docs/hotlist/upgrade-hotlist-into-admin-service.md`); `helm/admin-hotlist` is an ExternalName alias chart.
+
 | Item | Value | Evidence |
 |---|---|---|
 | Remotes | upstream https://github.com/mosip/admin-services.git | `git remote -v` |
 | Branches | onboarded on `issue-1384-consolidate-admin-services` (the consolidation branch) | `git branch` |
 | Java | JDK 21 (21.0.3 per AGENTS.md), Maven 3.9.6 | admin/pom.xml, AGENTS.md (Prerequisites) |
-| Framework | admin-service (admin + masterdata + PMS): Spring Boot 4.1.2; hotlist / syncdata: Spring Boot 3.2.3 via `kernel-bom` | admin/admin-service/pom.xml:9-10 (`spring-boot-starter-parent` 4.1.2), AGENTS.md (Key Dependencies; still says 4.1.1) |
+| Framework | admin-service (admin + masterdata + PMS + hotlist): Spring Boot 4.1.2; syncdata: Spring Boot 3.2.3 via `kernel-bom` | admin/admin-service/pom.xml:9-10 (`spring-boot-starter-parent` 4.1.2), AGENTS.md (Key Dependencies; still says 4.1.1) |
 | Runtime config | not in this repo: Spring Cloud Config Server over `mosip-config` | AGENTS.md (Configuration), admin/admin-service/AGENTS.md |
 | PMS config | in admin-service's one configuration: no `partner-management-*.properties`, no `pms-module.properties`. PMS reads `pms.<key>` before `<key>`; startup stops when one of 25 prefixed keys is missing | admin/admin-service/AGENTS.md (Configuration), docs/pms/upgrade-pms-into-admin-service.md |
-| Unit-test libraries | junit, junit-vintage-engine, mockito-core, mockito-inline, powermock-module-junit4 (hotlist), spring-boot-starter-test; H2 test DB | poms, AGENTS.md (Tests) |
-| JaCoCo | yes, reports written by `install` | admin/pom.xml:355, admin/admin-service/pom.xml:630, admin/hotlist-service/pom.xml:228, admin/kernel-syncdata-service/pom.xml:321 (PMS: same admin-service report) |
+| Hotlist config | in admin-service's one configuration under the plain `mosip.hotlist.*` / `mosip.role.admin.hotlist.*` names; `hotlist-default.properties` not read; startup stops when one of 23 keys is missing (`HotlistConfigEnvironmentPostProcessor.REQUIRED_KEYS`) and the module is on | admin/admin-service/AGENTS.md (Configuration), docs/hotlist/upgrade-hotlist-into-admin-service.md |
+| Unit-test libraries | junit, junit-vintage-engine, mockito-core, mockito-inline, powermock-module-junit4 (history: hotlist-service, before HOTLIST-INTO-ADMIN), spring-boot-starter-test; H2 test DB | poms, AGENTS.md (Tests) |
+| JaCoCo | yes, reports written by `install` | admin/pom.xml:355, admin/admin-service/pom.xml:630, admin/kernel-syncdata-service/pom.xml:321 (PMS and hotlist: same admin-service report; history: admin/hotlist-service/pom.xml:228) |
 | CI workflows (root, admin only) | chart-lint-publish.yml, db-test.yml, push-trigger.yml, use-pr-linker.yml | `.github/workflows/` |
 | PMS in root CI | PMS service built/tested by `build-maven-admin-services` and shipped in the admin-service image; `api-test-pms` built by `build-maven-apitest-pms` / `build-apitest-pms-local` / `build-dockers_apitest_pms`; db-test covers `db_scripts/mosip_pms`. `pms/.github/` is removed | `.github/workflows/push-trigger.yml:197-270`, `.github/workflows/db-test.yml:36-37` |
 | Reusable CI | mosip/kattu (docker-build, db-test, chart-lint-publish, link-pr-to-issue), actions/checkout, actions/setup-java, actions/upload-artifact, 8398a7/action-slack | workflow `uses:` |
 | DB scripts | admin: db_scripts, db_upgrade_scripts, db_release_scripts (39 forward, 0 without a rollback twin); PMS: db_scripts/mosip_pms, db_upgrade_scripts/mosip_pms | `crewline migration` conventions, .crewline/qa/pms |
-| Deploy | helm: helm/admin-hotlist, helm/admin-service, helm/masterdata, helm/syncdata; helm/pms-partner (ExternalName alias only, no pods); deploy/pms (+ deploy/pms/keycloak), deploy/pms-apitestrig; Dockerfiles: admin-service, hotlist, syncdata, api-test, api-test-pms (`pms/helm/pms-policy` and the PMS service Dockerfile removed) | files, helm/pms-partner/values.yaml:3 |
-| Local run | admin: `admin/local-dev-setup/` (run-local-stack.sh/.bat); PMS runs inside admin-service (`pms/run-local.*` and `pms/local-dev-setup/` removed) | admin/local-dev-setup/AGENTS.md |
+| Deploy | helm: helm/admin-service, helm/masterdata, helm/syncdata; helm/admin-hotlist and helm/pms-partner (ExternalName aliases only, no pods); deploy/pms (+ deploy/pms/keycloak), deploy/pms-apitestrig; Dockerfiles: admin-service, syncdata, api-test, api-test-pms (`pms/helm/pms-policy`, the PMS service Dockerfile and the hotlist Dockerfile removed) | files, helm/pms-partner/values.yaml:3 |
+| Local run | admin: `admin/local-dev-setup/` (run-local-stack.sh/.bat); PMS and hotlist run inside admin-service (`pms/run-local.*` and `pms/local-dev-setup/` removed; the stack builds `mosip_hotlist`) | admin/local-dev-setup/AGENTS.md |
 | Repository guidance | AGENTS.md, admin/admin-service/AGENTS.md, admin/local-dev-setup/AGENTS.md; PMS: api-test-pms/AGENTS.md, performance-test/pms/AGENTS.md, docs/pms (the pms/** AGENTS.md files are removed) | files (they win where more specific) |
-| API tests | `api-test/` (masterdata/admin) and `api-test-pms/` (PMS): see .crewline/qa/module-context.md | dirs |
+| API tests | `api-test/` (masterdata/admin, and hotlist in `testNgXmlFiles/hotlistSuite.xml`) and `api-test-pms/` (PMS): see .crewline/qa/module-context.md | dirs |
 
 ## Services and tests
 
 | Service | Sources | Component-test styles |
 |---|---|---|
 | `admin/admin-service` | 877 main / 120 test | MockMvc 80, @WebMvcTest 0, @SpringBootTest 97 |
-| `admin/hotlist-service` | 40 main / 12 test | MockMvc 2, @WebMvcTest 9, @SpringBootTest 0 |
+| History: `admin/hotlist-service` (now in admin-service) | 40 main / 12 test | MockMvc 2, @WebMvcTest 9, @SpringBootTest 0 |
 | `admin/kernel-syncdata-service` | 293 main / 29 test | MockMvc 9, @WebMvcTest 0, @SpringBootTest 16 |
 | History: `pms/partner/partner-management-service` (now in admin-service) | 362 main / 39 test | MockMvc 16, @WebMvcTest 0, @SpringBootTest 27 |
 | History: `pms/partner/pms-common` (now in admin-service) | 167 main / 3 test | MockMvc 0, @WebMvcTest 0, @SpringBootTest 0 |
@@ -58,7 +67,7 @@ from its own onboarding is `.crewline/qa/pms/`; this file wins where they differ
 |---|---|---:|---:|
 | admin-service | 2202 / 0 / 0 / 9 | 83.5% | 63.6% |
 | kernel-syncdata-service | 571 / 0 / 0 / 2 | 50.9% | 4.3% |
-| hotlist-service | 90 / 0 / 0 / 4 | 68.9% | 15.2% |
+| hotlist-service (history, before HOTLIST-INTO-ADMIN) | 90 / 0 / 0 / 4 | 68.9% | 15.2% |
 | partner-management-service | 1068 / 0 / 0 / 2 | 66.2% | 58.1% |
 | pms-common | 34 / 0 / 0 / 0 | 2.4% | 3.4% |
 | policy-validator | 4 / 0 / 0 / 0 | 39.8% | 16.7% |
@@ -77,6 +86,7 @@ Repository-documented (AGENTS.md, admin/admin-service/AGENTS.md; preferred):
 - admin reactor: `cd admin && mvn clean install -Dmaven.javadoc.skip=true -Dgpg.skip=true`
 - admin-service only: `cd admin/admin-service && mvn test` (one class: `mvn test -Dtest=ApplicantTypeControllerTest`; whole app: `-Dtest=FullApplicationContextTest`)
 - PMS: no own reactor any more (`pms/partner` removed); `cd admin/admin-service && mvn test` runs the admin, masterdata and PMS tests in one execution.
+- Hotlist: no own module any more; the same `mvn test` runs its tests too (only hotlist: `-Dtest='io/mosip/hotlist/**/*Test,io/mosip/mergedtest/hotlist/**/*Test'`).
 
 Crewline per-service form (add `-Dmaven.gitcommitid.skip=true` in a worktree):
 - admin build: `mvn -B -f admin/pom.xml -Dmaven.gitcommitid.skip=true -pl <service> -am verify`
@@ -90,7 +100,7 @@ Crewline per-service form (add `-Dmaven.gitcommitid.skip=true` in a worktree):
 ## Default approved paths (the plan narrows them per task)
 
 - `admin/admin-service/src/main/java/**`, `admin/admin-service/src/test/java/**`
-- `admin/hotlist-service/src/main/java/**`, `admin/hotlist-service/src/test/java/**`
+- Hotlist (inside the admin-service paths above): `admin/admin-service/src/main/java/io/mosip/hotlist/**`, `admin/admin-service/src/test/java/io/mosip/hotlist/**`, `admin/admin-service/src/test/java/io/mosip/mergedtest/hotlist/**`
 - `admin/kernel-syncdata-service/src/main/java/**`, `admin/kernel-syncdata-service/src/test/java/**`
 - PMS (inside the admin-service paths above): `admin/admin-service/src/main/java/io/mosip/pms/**`, `admin/admin-service/src/test/java/io/mosip/pms/**`, `admin/admin-service/src/test/resources/**`
 - API tests: `api-test/src/main/resources/**`, `api-test/testNgXmlFiles/**`, `api-test-pms/src/main/resources/**`, `api-test-pms/testNgXmlFiles/**`
@@ -100,4 +110,4 @@ Crewline per-service form (add `-Dmaven.gitcommitid.skip=true` in a worktree):
 ## Open (owner to confirm)
 - Environment that runs a branch build for system tests (Crewline open question Q8).
 - Coverage threshold if the team's standard differs from 80% (several modules are below it; `diff-coverage` judges changed lines only). Sonar exclusions: AGENTS.md (Sonar Coverage).
-- PMS joined the admin reactor (#1384, task PMS-INTO-ADMIN): refresh the service counts and baseline with the `module-onboarding` task.
+- PMS joined the admin reactor (#1384, task PMS-INTO-ADMIN), and hotlist joined admin-service (task HOTLIST-INTO-ADMIN): refresh the service counts and baseline with the `module-onboarding` task.

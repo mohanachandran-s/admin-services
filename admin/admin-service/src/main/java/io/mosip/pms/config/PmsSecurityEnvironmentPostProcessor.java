@@ -1,12 +1,8 @@
 package io.mosip.pms.config;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
@@ -17,6 +13,7 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.MapPropertySource;
 
+import io.mosip.mergedadmin.security.AdminAudienceCapture;
 import io.mosip.pms.common.config.CsrfRequestHandlerConfig;
 
 /**
@@ -128,6 +125,8 @@ public class PmsSecurityEnvironmentPostProcessor implements EnvironmentPostProce
 	 * @param pms  the PMS view of it
 	 */
 	public static void apply(ConfigurableEnvironment host, Environment pms) {
+		// admin's own list, before this or another module's union (write-once, DESIGN HOTLIST section 4a.1)
+		AdminAudienceCapture.capture(host);
 		Map<String, Object> values = new LinkedHashMap<>();
 		String partnerPrefix = pms.getProperty(PARTNER_PATH_PREFIX, PmsApiPathConfig.DEFAULT_PARTNER_PATH_PREFIX);
 		String policyPrefix = pms.getProperty(POLICY_PATH_PREFIX, PmsApiPathConfig.DEFAULT_POLICY_PATH_PREFIX);
@@ -181,17 +180,14 @@ public class PmsSecurityEnvironmentPostProcessor implements EnvironmentPostProce
 				partnerPrefix + "/csrf", partnerPrefix + "/error**", partnerPrefix + "/login-redirect/**");
 	}
 
-	/** The application name as the adapter derives it: the first entry of {@code spring.application.name}. */
+	/** The application name as the adapter derives it ({@link AdminAudienceCapture#applicationName}). */
 	static String applicationName(Environment environment) {
-		List<String> names = csv(environment.getProperty(APPLICATION_NAME));
-		return names.isEmpty() ? null : names.get(0);
+		return AdminAudienceCapture.applicationName(environment);
 	}
 
-	/** The allowed audience as the adapter resolves it: the application-suffixed key, else the plain key. */
+	/** The allowed audience as the adapter resolves it ({@link AdminAudienceCapture#audience}). */
 	static List<String> audience(Environment environment, String applicationName) {
-		String plain = environment.getProperty(AUDIENCE);
-		String value = applicationName == null ? plain : environment.getProperty(AUDIENCE + "." + applicationName, plain);
-		return csv(value);
+		return AdminAudienceCapture.audience(environment, applicationName);
 	}
 
 	private static List<String> list(Environment environment, String key) {
@@ -200,16 +196,11 @@ public class PmsSecurityEnvironmentPostProcessor implements EnvironmentPostProce
 	}
 
 	static List<String> csv(String value) {
-		if (value == null || value.isBlank()) {
-			return List.of();
-		}
-		return Arrays.stream(value.split(",")).map(String::trim).filter(item -> !item.isEmpty()).toList();
+		return AdminAudienceCapture.csv(value);
 	}
 
 	static List<String> union(List<String> first, List<String> second) {
-		Set<String> union = new LinkedHashSet<>(first);
-		union.addAll(second);
-		return new ArrayList<>(union);
+		return AdminAudienceCapture.union(first, second);
 	}
 
 	private static void putIndexed(Map<String, Object> values, String key, List<String> items) {

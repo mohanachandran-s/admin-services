@@ -34,7 +34,7 @@ Homepage: https://springdoc.org
 ================================================================================
 Package: PostgreSQL JDBC Driver
 Coordinates: org.postgresql:postgresql
-Version: 42.2.2 (kernel-syncdata-service, kernel-masterdata-service, hotlist-service); 42.7.2 (admin-service)
+Version: 42.2.2 (kernel-syncdata-service, kernel-masterdata-service); 42.7.2 (admin-service, hotlist included)
 License: BSD-2-Clause
 Copyright: © 1997-2025 PostgreSQL Global Development Group
 Homepage: https://jdbc.postgresql.org/

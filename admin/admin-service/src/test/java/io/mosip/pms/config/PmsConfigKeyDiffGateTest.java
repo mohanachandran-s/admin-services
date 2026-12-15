@@ -52,6 +52,10 @@ import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 
+import io.mosip.hotlist.config.HotlistConfigEnvironmentPostProcessor;
+import io.mosip.hotlist.config.HotlistSecurityEnvironmentPostProcessor;
+import io.mosip.mergedadmin.security.AdminAudienceCapture;
+
 /**
  * The key gate of admin-service's one configuration (CONFIG_DESIGN section 7.4, AC-3). It compares what every
  * configuration key resolves to now, on the main {@code application*.properties} and the local stack's config-server
@@ -128,6 +132,20 @@ public class PmsConfigKeyDiffGateTest {
 	private static final Map<String, String> SAME_AS_CODE_DEFAULT = Map.of("auth.jwt.expiry", "1800000",
 			"auth.token.header", "Authorization", "hibernate.current_session_context_class", "jta");
 
+	/**
+	 * Admin keys the hotlist module added (HOTLIST-INTO-ADMIN), recorded in the frozen record with their value now: the
+	 * required hotlist settings (C8), admin's captured audience and the hotlist audience rule (DESIGN 4a.2). The hotlist
+	 * no-auth paths are new {@code mosip.global.end-points} entries ({@link #GLOBAL_END_POINT}).
+	 */
+	private static final Set<String> HOTLIST_DECIDED = hotlistDecided();
+
+	/** Name prefixes of the hotlist settings; no other key of the record may carry them. */
+	private static final List<String> HOTLIST_PREFIXES = List.of("mosip.hotlist.", "mosip.role.admin.hotlist.",
+			HotlistSecurityEnvironmentPostProcessor.GUARD_PREFIX);
+
+	/** An entry of the application's no-auth list. */
+	private static final Pattern GLOBAL_END_POINT = Pattern.compile("mosip\\.global\\.end-points\\[\\d+\\]");
+
 	/** Keys the PMS datasource configuration reads. */
 	private static final List<String> DATASOURCE_PREFIXES = List.of("javax.persistence.jdbc.", "hikari.", "hibernate.");
 
@@ -177,7 +195,42 @@ public class PmsConfigKeyDiffGateTest {
 			}
 			NEW_FOR_PMS_AT_CODE_DEFAULT.forEach((key, codeDefault) -> assertEquals(profiles + ": " + key,
 					ConfigResolutionRecorder.sha256(codeDefault), now.get(key).get("pms")));
+			assertHotlistKeysDecided(profiles, before.keySet(), now);
 		}
+	}
+
+	/**
+	 * The record holds exactly the decided hotlist keys, PMS sees admin's value of them, and the no-auth list has the
+	 * hotlist paths.
+	 */
+	private static void assertHotlistKeysDecided(String profiles, Set<String> recorded,
+			Map<String, Map<String, String>> now) {
+		assertTrue(profiles + ": decided hotlist keys in the record", recorded.containsAll(HOTLIST_DECIDED));
+		Set<String> undecided = new TreeSet<>(recorded);
+		undecided.removeIf(key -> HOTLIST_PREFIXES.stream().noneMatch(key::startsWith));
+		undecided.removeAll(HOTLIST_DECIDED);
+		assertEquals(profiles + ": hotlist keys that are not decided ones", Set.of(), undecided);
+		for (String key : HOTLIST_DECIDED) {
+			assertNotNull(profiles + ": " + key, now.get(key).get("admin"));
+			assertEquals(profiles + ": " + key, now.get(key).get("admin"), now.get(key).get("pms"));
+		}
+		Set<String> endPoints = new TreeSet<>();
+		now.forEach((key, views) -> {
+			if (GLOBAL_END_POINT.matcher(key).matches()) {
+				endPoints.add(views.get("admin"));
+			}
+		});
+		for (String path : HotlistSecurityEnvironmentPostProcessor.NO_AUTH_END_POINTS) {
+			assertTrue(profiles + ": no-auth path " + path, endPoints.contains(ConfigResolutionRecorder.sha256(path)));
+		}
+	}
+
+	private static Set<String> hotlistDecided() {
+		Set<String> keys = new TreeSet<>(HotlistConfigEnvironmentPostProcessor.REQUIRED_KEYS);
+		keys.addAll(List.of(AdminAudienceCapture.ADMIN_AUDIENCE, AdminAudienceCapture.ADMIN_AUDIENCE_VALIDATE,
+				HotlistSecurityEnvironmentPostProcessor.GUARD_ENABLED, HotlistSecurityEnvironmentPostProcessor.HOTLIST_AUDIENCE,
+				HotlistSecurityEnvironmentPostProcessor.HOTLIST_AUDIENCE_VALIDATE));
+		return keys;
 	}
 
 	@Test

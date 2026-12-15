@@ -11,9 +11,12 @@ application-default.properties
 admin-default.properties
 kernel-default.properties
 syncdata-default.properties
-hotlist-default.properties
 
 ```
+admin-service (with its masterdata, partner management and hotlist modules) reads `application`, `kernel` and `admin`;
+the hotlist settings are in `admin-default.properties` and `hotlist-default.properties` is no longer read (see
+[the hotlist upgrade guide](../docs/hotlist/upgrade-hotlist-into-admin-service.md)). kernel-syncdata-service also
+reads `syncdata-default.properties`.
 Refer [Module Configuration](https://docs.mosip.io/1.2.0/modules/module-configuration) for location of these files.
 
 ## Databases

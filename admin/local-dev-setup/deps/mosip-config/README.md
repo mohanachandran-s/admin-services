@@ -8,7 +8,7 @@ Local values are not here: admin-service keeps them in its own `admin-service/sr
 
 | Pattern | Meaning | Edit? |
 |---|---|---|
-| `<name>-default.properties` | Verbatim copy from the `mosip-config` repo: the configuration every environment starts from. Exception: `admin-default.properties` has a merged block at its end (see "The partner management block") | No |
+| `<name>-default.properties` | Verbatim copy from the `mosip-config` repo: the configuration every environment starts from. Exception: `admin-default.properties` has two merged blocks at its end (see "The partner management block" and "The hotlist block") | No |
 | Other files (`identity-mapping.json`, `applicanttype.mvel`) | Verbatim copies from `mosip-config`, fetched by the app at runtime | No |
 
 `<name>` is the config name a service asks for (`admin`, `kernel`, `application`, `keymanager`). The suffix is the Spring profile: `default` for the shared files.
@@ -19,7 +19,7 @@ Local values are not here: admin-service keeps them in its own `admin-service/sr
 |---|---|---|---|
 | `application-default.properties` | copy | admin-service, keymanager | Settings shared by all MOSIP services |
 | `kernel-default.properties` | copy | admin-service, keymanager | Kernel settings (DB, keymanager, auth, roles) |
-| `admin-default.properties` | merged: copy, then the partner management block | admin-service | admin-service settings; partner management (PMS) settings in the block |
+| `admin-default.properties` | merged: copy, then the partner management block, then the hotlist block | admin-service | admin-service settings; partner management (PMS) and hotlist settings in the blocks |
 | `identity-mapping.json` | copy | admin-service | Identity field mapping (`mosip.admin.identityMappingJson`) |
 | `applicanttype.mvel` | copy | admin-service | Applicant type rules (`mosip.kernel.applicantType.mvel.file`) |
 | `auth-policy-schema.json`, `data-share-policy-schema.json`, `misp-policy-schema.json`, `amr-acr-mapping.json` | copy | partner-management module | Policy schemas (`pmp.*.policy.schema`) and esignet AMR/ACR mapping; same commit |
@@ -46,6 +46,17 @@ The block has two groups:
 - 35 settings of `partner-management-default.properties` have the same value in the admin, kernel or application file and are not repeated.
 - PMS reads its settings only from here and from admin-service's files; a local value goes in admin-service's `application-local.properties`, under the prefixed name when the block has one (see "Override order").
 - admin-service does not start when one of 25 prefixed keys is missing; the error names them.
+
+## The hotlist block
+
+After `# END partner management` comes the block from `# --- Hotlist (copied from hotlist-default.properties; local values) ---` to `# END hotlist`: the 23 settings the hotlist module of admin-service requires (`HotlistConfigEnvironmentPostProcessor.REQUIRED_KEYS`), not yet in `mosip-config`'s `admin-default.properties`.
+
+- Taken from `mosip-config`'s `hotlist-default.properties`, with local values: the datasource points at the local `mosip_hotlist` (user `hotlistuser`, password from `db.dbuser.password`); `mosip.role.admin.hotlist.*` are `HOTLIST_ADMIN`; `mosip.hotlist.crypto.ref-id` is `hotlist`.
+- Two values differ from upstream `hotlist-default.properties` on purpose (recorded decision `plan.local_hotlist_block_diffs`, task HOTLIST-INTO-ADMIN): `mosip.hotlist.allowedIdTypes` has no `DEVICE_PROVIDER`, and `mosip.hotlist.crypto.ref-id` is `hotlist` (upstream `hotlist_service`). Keep both when refreshing the block.
+- Names unchanged: hotlist has no `pms.`-style prefix. The block holds no `kernel.retry.*`, no dialect (Hibernate detects it) and no `mosip.hotlist.application-name` (default `hotlist`).
+- `mosip.hotlist.auth.allowed-audiences=mosip-hotlist-client` is new (not in `hotlist-default.properties`): the only audience `/v1/hotlist` accepts. The token-stub client `mosip-hotlist-client` carries it (`../../tools/jwt/README.md`). Admin's own list in the upstream part above (`auth.server.admin.allowed.audience`) already contains `mosip-hotlist-client`.
+- admin-service does not start when one of the 23 keys is missing and hotlist is on; the error names them. `-Dmosip.admin.module.hotlist.enabled=false` turns the module and the check off.
+- Operator view of the same settings: `../../../../docs/hotlist/upgrade-hotlist-into-admin-service.md`.
 
 ## Override order
 
@@ -101,7 +112,7 @@ Steps:
 
 ## Refreshing the copies
 
-1. Replace the `*-default.properties` files, `identity-mapping.json` and `applicanttype.mvel` with the current versions from the `mosip-config` repo, unchanged. In `admin-default.properties` replace only the part above `# BEGIN partner management` and keep the block.
+1. Replace the `*-default.properties` files, `identity-mapping.json` and `applicanttype.mvel` with the current versions from the `mosip-config` repo, unchanged. In `admin-default.properties` replace only the part above `# BEGIN partner management` and keep both blocks.
 2. Refresh the block only when `mosip-config`'s `partner-management-default.properties` has changed since the commit named above. Compare that file at the two commits and bring each change into the block:
    - a changed value: change it under the name the key has in the block, plain or `pms.`;
    - a new key: plain, if neither admin, kernel nor application config has it; not needed, if one of them has it with the same value; `pms.<key>`, if the value differs;
@@ -109,6 +120,8 @@ Steps:
 
    Check the same for the 35 shared settings: one whose value now differs from admin's needs a `pms.` entry. `pms.mosip.kernel.xsdstorage-uri` is a copy from `application-default.properties`; keep the two equal. Update the commit here and in the block's header.
 
-   Once `mosip-config` has the block itself, `admin-default.properties` is a plain copy again: replace the whole file and drop this step.
+   Refresh the hotlist block the same way when `mosip-config`'s `hotlist-default.properties` changes a required key; keep the local values named under "The hotlist block".
+
+   Once `mosip-config` has the blocks itself, `admin-default.properties` is a plain copy again: replace the whole file and drop this step.
 3. Check whether anything needs to be added to the local files: a service that stops with `Could not resolve placeholder` needs that key in its local file.
 4. Restart admin-service and the keymanager container (see "Making a change"), then run `./run-local-stack.sh smoke` and the API test rig.

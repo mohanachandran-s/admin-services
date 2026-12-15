@@ -4,6 +4,20 @@
 ```
 ./install.sh
 ```
+The script installs `admin-service` first and waits for it, then the `admin-hotlist` chart. Hotlist (`/v1/hotlist`)
+runs inside `admin-service`; `admin-hotlist` deploys no pod, only an `ExternalName` Service `admin-hotlist` pointing at
+`admin-service.admin.svc.cluster.local` (so `http://admin-hotlist.admin` keeps working) and the `/v1/hotlist`
+gateway route. See [`helm/admin-hotlist`](../../helm/admin-hotlist/README.md).
+
+### Upgrade from the hotlist-service Deployment
+Kubernetes does not change the old `ClusterIP` Service `admin-hotlist` into an `ExternalName` one in place. After the
+new `admin-service` is healthy (in-cluster `/v1/hotlist/actuator/health` returns 200), delete the old Service and at
+once upgrade the chart; callers of `http://admin-hotlist.admin` fail between the two commands:
+```sh
+kubectl -n admin delete svc admin-hotlist
+helm -n admin upgrade admin-hotlist mosip/admin-hotlist --version <version>
+```
+Full steps and rollback: [`docs/hotlist/upgrade-hotlist-into-admin-service.md`](../../docs/hotlist/upgrade-hotlist-into-admin-service.md).
 
 ## Restart
 ```

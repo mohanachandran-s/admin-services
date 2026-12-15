@@ -7,5 +7,6 @@
 	</listeners>
 	<suite-files>
 		<suite-file path="masterdataSuite.xml" />
+		<suite-file path="hotlistSuite.xml" />
 	</suite-files>
 </suite>

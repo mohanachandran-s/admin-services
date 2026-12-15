@@ -6,6 +6,7 @@ module_code: MASTERDATA
 resources_root: src/main/resources
 suite_files:
 - testNgXmlFiles/masterdataSuite.xml
+- testNgXmlFiles/hotlistSuite.xml
 exclude_dirs:
 - config
 - dbFiles
@@ -67,7 +68,8 @@ testcase_rules:
   case_name_prefix:
   - MasterData_
   - Masterdata_
-  unique_identifier_pattern: ^TC_(?i:Masterdata)_[A-Za-z0-9]+_\d+$
+  - Hotlist_
+  unique_identifier_pattern: ^TC_(?i:Masterdata|Hotlist)_[A-Za-z0-9]+_\d+$
   extra_id_fields_by_class: {}
   extra_id_fields_gate: {}
   capture_without_sid: []

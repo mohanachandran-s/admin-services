@@ -6,10 +6,10 @@ This file provides guidance to AI agents when working with code in `admin/local-
 
 Runs, debugs and tests admin-service on a developer machine without a MOSIP cluster. admin-service runs on the host (IDE or jar), or, only through the optional compose profile `app`, in a container on 8098; its dependencies run in Docker (compose project `admin-local`).
 
-- Real: PostgreSQL (`mosip_master`, `mosip_keymgr`, `mosip_pms`), config server, keymanager.
+- Real: PostgreSQL (`mosip_master`, `mosip_keymgr`, `mosip_pms`, `mosip_hotlist`), config server, keymanager.
 - Mocked: WireMock for the IAM (Keycloak / authmanager) and the other MOSIP services; it is also the API test rig's gateway. Behind it, three Node stubs ported from the former standalone PMS local stack (git `2b8d1ad`, `pms/local-dev-setup/deps`): token-stub (rig logins), audit-stub (auditmanager), websub-stub (WebSub hub, writes `mosip_ida`).
 - Fresh database from the repo's `db_scripts` plus sample test data; tokens pre-generated.
-- Checked by `smoke` and the API test rigs (masterdata `api-test`, partner-management `api-test-pms`).
+- Checked by `smoke` and the API test rigs (masterdata `api-test`, which also runs the hotlist cases, `hotlistSuite`; partner-management `api-test-pms`).
 
 How-to for humans: `README.md`. Per-folder rules and refresh steps: the `README.md` in each folder under `deps/` and `tools/jwt/`.
 
@@ -20,7 +20,7 @@ How-to for humans: `README.md`. Per-folder rules and refresh steps: the `README.
 | 8086 | admin-service | On the host (IDE or jar). Run with `-Dspring.profiles.active=default,local`. A second instance uses 8096 (`run 8096`) |
 | 8098 | admin-service (container) | Optional, compose profile `app` only (`up --app`): service `admin-service`, container `admin_local_admin_service`, image `admin-service:local` built from `../admin-service/Dockerfile` and the last `build`'s jar. Reaches the stack by service name (`postgres:5432`, `wiremock:8080`, `keymanager:8088`, `config-server:51000`); the rig gateway reaches it as `admin-service:8098` (`gateway app`) |
 | 51200 | config-server | `http://localhost:51200/config` (51000 inside the container) |
-| 5456 | PostgreSQL | `mosip_master` (`masteruser`), `mosip_keymgr` (`keymgruser`), `mosip_pms` (`pmsuser`); password `mosip123`. `mosip_ida`, `mosip_audit` (stubs; `postgres` only) |
+| 5456 | PostgreSQL | `mosip_master` (`masteruser`), `mosip_keymgr` (`keymgruser`), `mosip_pms` (`pmsuser`), `mosip_hotlist` (`hotlistuser`); password `mosip123`. `mosip_ida`, `mosip_audit` (stubs; `postgres` only) |
 | 8083 | WireMock | IAM and other-service stubs; API test rig gateway |
 | 8089 | keymanager | Real, PKCS12 keystore, no token check |
 | 8084 | token-stub | Keycloak / authmanager stand-in for the API test rig users' logins (forwarded by WireMock): signs per login, `preferred_username` = exact login name incl. the run prefix; `GET /health` shows `mode` |
@@ -37,19 +37,21 @@ How-to for humans: `README.md`. Per-folder rules and refresh steps: the `README.
 
 PMS reads `pms.<key>` before `<key>`, in this file and on the command line. To change a PMS value that has a `pms.` entry in `deps/mosip-config/admin-default.properties`, use that name (`pms.<key>` here, or `-Dpms.<key>`); the plain name then changes only admin. There are no separate PMS config files.
 
+Hotlist has no prefix and no config file of its own either: its settings (`mosip.hotlist.*`, `mosip.role.admin.hotlist.*`) are the hotlist block at the end of `deps/mosip-config/admin-default.properties`. `-Dmosip.admin.module.hotlist.enabled=false` runs the app without hotlist.
+
 **Config served by the config server**
 
 | File | Purpose | Edit? |
 |---|---|---|
 | `deps/keymanager/keymanager-local.properties` | keymanager overlay | Yes |
-| `deps/mosip-config/*-default.properties`, `*.json`, `applicanttype.mvel` | Verbatim `mosip-config` copies; `admin-default` is the upstream text plus the partner management block (see `deps/mosip-config/README.md`). The PMS schema/mapping JSON: `develop` @ `1a773e26`, see `deps/pms/README.md`) | No |
+| `deps/mosip-config/*-default.properties`, `*.json`, `applicanttype.mvel` | Verbatim `mosip-config` copies; `admin-default` is the upstream text plus the partner management block and the hotlist block (see `deps/mosip-config/README.md`). The PMS schema/mapping JSON: `develop` @ `1a773e26`, see `deps/pms/README.md`) | No |
 
 **Stack and database**
 
 | File | Purpose | Edit? |
 |---|---|---|
 | `deps/docker-compose.yml` | Containers, ports, pinned images, volumes; profile `app` (admin-service container: its `JAVA_TOOL_OPTIONS` swap the host addresses of `application-local.properties` for service names) | Yes |
-| `deps/init.sql` | Builds `mosip_master` from `../../db_scripts`, then `mosip_keymgr` from `keymanager/db_scripts`, then `mosip_pms` from `../../db_scripts/mosip_pms` (`deps/pms/init-pms.sql`), then `mosip_ida` and `mosip_audit` (`deps/stub-db/init-stub-dbs.sql`) | Yes |
+| `deps/init.sql` | Builds `mosip_master` from `../../db_scripts`, then `mosip_keymgr` from `keymanager/db_scripts`, then `mosip_pms` from `../../db_scripts/mosip_pms` (`deps/pms/init-pms.sql`), then `mosip_hotlist` from `../../db_scripts/mosip_hotlist` (no seed data), then `mosip_ida` and `mosip_audit` (`deps/stub-db/init-stub-dbs.sql`) | Yes |
 | `deps/stub-db/init-stub-dbs.sql`, `ida.sql`, `audit.sql` | Minimal `mosip_ida` / `mosip_audit` for the stubs; idempotent, can be applied to a running postgres (see `deps/stub-db/README.md`) | Yes |
 | `deps/keymanager/db_scripts/mosip_keymgr/` | Verbatim keymanager `db_scripts`, tag `v1.4.1` (same as the image) | No |
 | `deps/keymanager/bootstrap.sh` | keymanager entrypoint; creates `ROOT`, `KERNEL`, `KERNEL:SIGN`, and `PMS` when missing | Yes |
@@ -62,7 +64,7 @@ PMS reads `pms.<key>` before `<key>`, in this file and on the command line. To c
 |---|---|---|
 | `deps/wiremock/mappings/admin-services.json` | Stubs for the services admin-service calls; forwards audits to audit-stub and `/hub` to websub-stub | Yes |
 | `deps/wiremock/mappings/pms-services.json` | Stubs for the services the embedded PMS module calls (notifier, datashare, esignet, Keycloak admin) | Yes |
-| `deps/wiremock/mappings/api-test-rig.json` | `/v1/masterdata`, `/v1/admin`, `/v1/partnermanager` and `/v1/policymanager` proxied to the host app; Keycloak admin and regproc actuator stubs | Yes |
+| `deps/wiremock/mappings/api-test-rig.json` | `/v1/masterdata`, `/v1/admin`, `/v1/hotlist` (stub `gateway-admin`), `/v1/partnermanager` and `/v1/policymanager` proxied to the host app; Keycloak admin and regproc actuator stubs | Yes |
 | `deps/wiremock/mappings/keycloak-authmanager.json` | IAM stubs, generated by `tools/jwt`; committed. Logins of `match=runcontext` users are proxied to token-stub | No: run `tokens` |
 | `deps/token-stub/users.json`, `clients.json`, `roles.json` | Issuer, kid, public key, users (suffix rules for `match=runcontext`), clients, realm roles for token-stub, generated by `tools/jwt`; committed | No: run `tokens` |
 | `deps/token-stub/server.js` | token-stub (Node, no dependencies); see `deps/token-stub/README.md` | Yes |
@@ -131,6 +133,7 @@ Watch `<log>`, not a fixed sleep (start-up takes about a minute):
 | `APPLICATION FAILED TO START` | Start-up failed; read the log above it |
 | `Could not resolve placeholder` | A value is missing from `application-local.properties` |
 | `Partner management settings are missing from admin-default.properties: pms...` | The config server was not reached, or the partner management block is incomplete: `deps/mosip-config/README.md` |
+| `Hotlist settings are missing from admin-default.properties: ...` | The config server was not reached, or the hotlist block is incomplete: `deps/mosip-config/README.md` |
 | `Port 8096 was already in use` | An earlier agent instance is still running; stop it first |
 
 ### 4. Check the instance
@@ -147,7 +150,7 @@ Run the rig that covers the APIs the change touches. The settings for humans (ID
 
 | Rig | Covers | Runner class | `-Dmodules` | DB password file (in the rig folder) |
 |---|---|---|---|---|
-| masterdata (`api-test`) | `/v1/masterdata/**`, `/v1/admin/**` | `io.mosip.testrig.apirig.masterdata.testrunner.MosipTestRunner` | `masterdata` | `target/classes/config/masterdata.properties` |
+| masterdata (`api-test`) | `/v1/masterdata/**`, `/v1/admin/**`, `/v1/hotlist/**` (`hotlistSuite`; `MosipTestRunner` copies the `hotlist` resources) | `io.mosip.testrig.apirig.masterdata.testrunner.MosipTestRunner` | `masterdata` | `target/classes/config/masterdata.properties` |
 | partner-management (`api-test-pms`) | `/v1/partnermanager/**`, `/v1/policymanager/**` | `io.mosip.testrig.apirig.partner.testrunner.MosipTestRunner` | `partner` | `target/classes/config/pms.properties` |
 
 How a rig reaches the app:
@@ -247,6 +250,8 @@ Full steps for each row: `README.md`, "Troubleshooting". `wipe` deletes the data
 | App: `Connection refused` on `localhost:51000` | `-Dspring.cloud.config.uri` missing | Add `-Dspring.cloud.config.uri=http://localhost:51200/config`, restart the app |
 | App: `Could not resolve placeholder 'x'` | `x` missing from the local config | Add it to `application-local.properties`, restart the app (jar: `build` first) |
 | App: `Partner management settings are missing from admin-default.properties: pms...` | Config server not reached, or the partner management block is missing keys | Check the config server and `-Dspring.cloud.config.uri`, then the block (`deps/mosip-config/README.md`), restart the app |
+| App: `Hotlist settings are missing from admin-default.properties: ...` | Config server not reached, or the hotlist block is missing keys | As the row above, for the hotlist block; or run without hotlist (`-Dmosip.admin.module.hotlist.enabled=false`) |
+| Rig: hotlist case 401 (other than `TC_Hotlist_NoRole_*` and `TC_Hotlist_AdminTokenOnHotlist_*`, which expect it) | The token's audience is not `mosip-hotlist-client` (`/v1/hotlist` accepts only `mosip.hotlist.auth.allowed-audiences`), or WireMock was not reloaded after `tokens` | Check the rig role (`hotlist`) and `tools/jwt/README.md`; reload WireMock |
 | App: `No servers available for service: localhost` | `local` profile not active, so `spring.cloud.loadbalancer.enabled=false` is missing | Use `-Dspring.profiles.active=default,local`, restart the app |
 | App: `Port 8086 was already in use` | Another instance is running | Stop it, or use `run 8096` |
 | API returns 401 with a token | The app holds an old JWKS | Reload WireMock (`mappings/reset`), restart the app, get a new token |

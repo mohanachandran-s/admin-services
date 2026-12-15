@@ -68,6 +68,7 @@ import io.mosip.admin.packetstatusupdater.util.EventEnum;
 import io.mosip.commons.packet.config.PacketManagerConfig;
 import io.mosip.commons.packet.impl.OnlinePacketCryptoServiceImpl;
 import io.mosip.commons.packet.keeper.PacketKeeper;
+import io.mosip.hotlist.config.HotlistModuleImportConfig;
 import io.mosip.kernel.authcodeflowproxy.api.config.AuthCodeProxyConfig;
 import io.mosip.kernel.datamapper.orika.impl.DataMapperImpl;
 import io.mosip.masterdata.service.MachineService;
@@ -159,7 +160,7 @@ public class FullApplicationContextTest {
 					@ComponentScan.Filter(type = FilterType.ASPECTJ,
 							pattern = "io.mosip.admin.packetstatusupdater.config.TestConfig"),
 					@ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { AuthCodeProxyConfig.class }) })
-	@Import({ PmsModuleImportConfig.class, PacketManagerTestConfig.class })
+	@Import({ PmsModuleImportConfig.class, HotlistModuleImportConfig.class, PacketManagerTestConfig.class })
 	static class FullApplication {
 
 		/**
@@ -241,6 +242,23 @@ public class FullApplicationContextTest {
 			assertTrue("Expected bean '" + name + "' is missing", context.containsBean(name));
 		}
 		assertTrue(context.getBean("masterOpenEntityManagerInViewInterceptor") instanceof OpenEntityManagerInViewInterceptor);
+	}
+
+	/**
+	 * Hotlist is imported as in {@link AdminBootApplication} but switched off by the test configuration
+	 * ({@code mosip.admin.module.hotlist.enabled=false}): no hotlist bean, and no hotlist JPA stack (C3).
+	 */
+	@Test
+	public void noHotlistBeanWhenDisabled() {
+		Set<String> hotlistBeans = new TreeSet<>();
+		for (String name : context.getBeanDefinitionNames()) {
+			Class<?> type = context.getType(name);
+			if (name.startsWith("hotlist") || (type != null && type.getName().startsWith("io.mosip.hotlist."))) {
+				hotlistBeans.add(name);
+			}
+		}
+		assertTrue("Hotlist beans in a context with hotlist disabled: " + hotlistBeans, hotlistBeans.isEmpty());
+		assertFalse(context.containsBean(HotlistModuleImportConfig.class.getName()));
 	}
 
 	// 2 -----------------------------------------------------------------------------------
