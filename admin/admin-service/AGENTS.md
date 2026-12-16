@@ -201,7 +201,7 @@ repository, `dto/`, `entity/`, `exception/`, `RequestWrapper`/`ResponseWrapper`)
     `@Transactional(transactionManager = "hotlistTransactionManager")`; a plain `@Transactional` would bind admin's
     `@Primary` transaction manager. No open-session-in-view: the hotlist entities have no lazy associations. Its
     Hibernate interceptor (`HotlistEntityInterceptor`) is ported but not registered, as in standalone hotlist
-    (KL-HOTLIST-001, `.crewline/qa/known-issues.md`).
+    (KL-HOTLIST-001, `.adlc/qa/known-issues.md`).
 
   Kernel's `HibernateDaoConfig` and Spring Boot's datasource auto-configuration are deliberately not used.
 - **Scheduled jobs**: run without a cluster lock, so admin-service runs as one replica (the Helm chart refuses more).

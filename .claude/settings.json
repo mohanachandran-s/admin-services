@@ -7,12 +7,12 @@
         "ref": "develop",
         "sparsePaths": [
           ".claude-plugin",
-          "crewline"
+          "adlc"
         ]
       }
     }
   },
   "enabledPlugins": {
-    "crewline@mosip-labs": true
+    "adlc@mosip-labs": true
   }
 }

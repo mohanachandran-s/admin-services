@@ -151,7 +151,7 @@ The gateway stubs exist only because the rig's per-service base URLs (`mosip_com
 
 - Never edit `keycloak-authmanager.json`. Change `tools/jwt/tokens.properties` and run `./run-local-stack.sh tokens`.
 - Put a stub in the file of the caller that sends the request (see "The mapping files").
-- Give every stub `"metadata": {"cite": "source: <file:line or URL>"}`: the caller's config key or code it stands in for (checked by `crewline mocks`, MCK-002).
+- Give every stub `"metadata": {"cite": "source: <file:line or URL>"}`: the caller's config key or code it stands in for (checked by `adlc mocks`, MCK-002).
 - Check priorities across all three files before adding a stub (see "Priority order"). Give every stub a unique `name`.
 - Responses use the MOSIP response shape (`id`, `version`, `responsetime`, `response`, `errors`); error stubs use the real service's error codes.
 - Every file must be valid JSON: WireMock exits at start (`MappingFileException`) if one is not.

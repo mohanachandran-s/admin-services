@@ -340,7 +340,7 @@ The rigs read and clean up test rows in the local PostgreSQL as `postgres`. Put 
 
 - Edit the copy under `target/classes`, which the run uses, never `src/main/resources/config/*.properties`: those are committed and stay empty.
 - `mvn package` copies the empty value back: set it again after every rig build.
-- Under Crewline (agents): `crewline creds merge --from <values file> --into <file above>` before the run (values file outside the repository, one line: the key, `=`, the local password), `crewline creds restore --into <file above>` after it.
+- Under ADLC (agents): `adlc creds merge --from <values file> --into <file above>` before the run (values file outside the repository, one line: the key, `=`, the local password), `adlc creds restore --into <file above>` after it.
 
 ### 1. Masterdata rig
 
@@ -420,7 +420,7 @@ env 'keycloak-external-url=http://localhost:8083' 'db-server=localhost' 'db-port
 |---|---|
 | `java` fails with `Argument list too long`, or `-cp` is cut (both rigs: each classpath is about 68,000 characters, the Windows command line takes about 32,000) | Pass the classpath in a Java `@argfile` (`target/cp.args`, as in both commands above): `-cp` on one line, the quoted classpath on the next, forward slashes only |
 | The masterdata rig ends at once with 0 test cases, and its log shows `http://localhost:8083C:/Program Files/Git/v1/admin/actuator/env` | `env` hands `actuatorMasterDataEndpoint=/v1/admin/actuator/env` to `java` as an environment variable, and Git Bash rewrites the path in it into a Windows path when it starts `java` (`MSYS2_ARG_CONV_EXCL` does not stop this). Keep `MSYS2_ENV_CONV_EXCL='actuatorMasterDataEndpoint'` in front of the `env …` command, also when a wrapper starts it |
-| `java` fails with `NoClassDefFoundError` although every jar exists | `env` is between the wrapper and `java` (`crewline run -- env … java …`). Put `env …` in front of the wrapper instead: `env … crewline run … -- java …` |
+| `java` fails with `NoClassDefFoundError` although every jar exists | `env` is between the wrapper and `java` (`adlc run -- env … java …`). Put `env …` in front of the wrapper instead: `env … adlc run … -- java …` |
 
 ### If a test fails
 

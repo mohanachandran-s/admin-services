@@ -165,9 +165,9 @@ rig ──► WireMock :8083 (env.endpoint) ──► gateway stubs (deps/wiremo
    mvn -q package -DskipTests
    mvn -q dependency:build-classpath -Dmdep.outputFile=target/cp.txt
    ```
-3. **Set the database password in the rig's config file, never on the command line.** Key `postgres-password` in the file of the table above (the build copy under `target/classes`, which the run reads; the committed `src/main/resources/config/*.properties` stays empty; `mvn package` resets it). Under Crewline: `crewline creds merge --from <values file> --into <rig>/target/classes/config/<file>` (values file outside the repository, one line: the key, `=`, the local password from `README.md`, "Database"); after the run `crewline creds restore --into <same file>`.
+3. **Set the database password in the rig's config file, never on the command line.** Key `postgres-password` in the file of the table above (the build copy under `target/classes`, which the run reads; the committed `src/main/resources/config/*.properties` stays empty; `mvn package` resets it). Under ADLC: `adlc creds merge --from <values file> --into <rig>/target/classes/config/<file>` (values file outside the repository, one line: the key, `=`, the local password from `README.md`, "Database"); after the run `adlc creds restore --into <same file>`.
 4. **Run the rig in the background** from the same folder, in bash (macOS, Linux, or Git Bash on Windows). Both rigs take the classpath from a Java `@argfile` (`target/cp.args`): each classpath (about 68,000 characters) is longer than the Windows command line allows (`Argument list too long` in Git Bash). Forward slashes only in the argfile: a backslash is an escape character there.
-   - `env` passes the rig settings, because names such as `keycloak-external-url` cannot be set with normal shell syntax. Under Crewline pass each one as `crewline run ... --env <name>=<value>` instead (the record keeps the names only).
+   - `env` passes the rig settings, because names such as `keycloak-external-url` cannot be set with normal shell syntax. Under ADLC pass each one as `adlc run ... --env <name>=<value>` instead (the record keeps the names only).
    - The first line picks the classpath separator: `:` on macOS and Linux, `;` on Windows.
    - Replace `<log>` with a log file path.
 
@@ -194,15 +194,15 @@ rig ──► WireMock :8083 (env.endpoint) ──► gateway stubs (deps/wiremo
        -Denv.testLevel=smokeAndRegression @target/cp.args \
        io.mosip.testrig.apirig.partner.testrunner.MosipTestRunner > <log> 2>&1 &
    ```
-   Git Bash on Windows: with the plain `env … java` form keep `MSYS2_ENV_CONV_EXCL='actuatorMasterDataEndpoint'` in front (`env` hands the value to `java` as an environment variable; `MSYS2_ARG_CONV_EXCL` does not stop that rewrite). Under Crewline, where the value is a `crewline run --env actuatorMasterDataEndpoint=…` argument, put `MSYS2_ARG_CONV_EXCL='actuatorMasterDataEndpoint='` in front of `crewline run`. Without it Git Bash rewrites `/v1/admin/actuator/env` into a Windows path and the rig ends with 0 test cases.
+   Git Bash on Windows: with the plain `env … java` form keep `MSYS2_ENV_CONV_EXCL='actuatorMasterDataEndpoint'` in front (`env` hands the value to `java` as an environment variable; `MSYS2_ARG_CONV_EXCL` does not stop that rewrite). Under ADLC, where the value is a `adlc run --env actuatorMasterDataEndpoint=…` argument, put `MSYS2_ARG_CONV_EXCL='actuatorMasterDataEndpoint='` in front of `adlc run`. Without it Git Bash rewrites `/v1/admin/actuator/env` into a Windows path and the rig ends with 0 test cases.
    Wait for the process to exit (a full run takes a few minutes).
 5. **Read the results:** the newest `testng-report/*-<lang>-*-full-report_T-…_P-…_S-…_F-…_I-…_KI-….html` per language; the counts are in the file name. Report a T/P/S/F/I/KI table per language and analyse only failed and skipped tests. Expected: 0 failures for both rigs (see "Do").
-6. **Set the gateway back:** `./run-local-stack.sh gateway 8086`; restore the rig config file (`crewline creds restore`, or set `postgres-password` empty again).
+6. **Set the gateway back:** `./run-local-stack.sh gateway 8086`; restore the rig config file (`adlc creds restore`, or set `postgres-password` empty again).
 
 ### 6. Clean up
 
 - Stop only the process you started (8096), or the app container you started (`app down`).
-- Restore anything you changed temporarily: the gateway (`gateway 8086`), the rig config file (`crewline creds restore`).
+- Restore anything you changed temporarily: the gateway (`gateway 8086`), the rig config file (`adlc creds restore`).
 - Leave the containers and the user's 8086 app running.
 
 ### Config-only changes
